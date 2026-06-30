@@ -1,0 +1,3984 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#0b0e12">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>观5K 5.4.3 · 标签系统完善</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, 'Microsoft YaHei', sans-serif; background: #1a1a1a; color: #fff; height: 100vh; overflow: hidden; display: flex; flex-direction: column; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+        #header { background: #2d2d2d; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444; flex-shrink: 0; flex-wrap: nowrap; gap: 4px; min-height: 44px; }
+        #header .left-buttons { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; }
+        #header .mode-switch { background: #3498db; border: none; color: white; padding: 4px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; min-height: 34px; white-space: nowrap; display: flex; align-items: center; gap: 6px; font-weight: bold; }
+        #header .mode-switch:active { background: #2980b9; }
+        #header .mode-switch .mode-label { font-weight: normal; font-size: 11px; opacity: 0.8; }
+        #header .tag-filter-btn { background: #444; border: none; color: white; padding: 4px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; min-height: 34px; white-space: nowrap; display: flex; align-items: center; gap: 4px; font-weight: bold; position: relative; }
+        #header .tag-filter-btn:active { background: #555; }
+        #header .tag-filter-btn .badge { background: #f1c40f; color: #1a1a1a; border-radius: 10px; padding: 0 6px; font-size: 10px; font-weight: bold; margin-left: 2px; }
+        #header .controls { display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; }
+        #header .buttons { display: flex; gap: 3px; }
+        #header button { background: #444; border: none; color: white; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 14px; min-height: 34px; min-width: 38px; display: flex; align-items: center; justify-content: center; }
+        #header button:active { background: #555; }
+        #header .btn-primary { background: #4CAF50; }
+        #header .btn-primary:active { background: #45a049; }
+        #header .btn-undo { background: #f39c12; }
+        #header .btn-undo:active { background: #e67e22; }
+        #header .btn-settings { background: #7f8c8d; }
+        #header .btn-settings:active { background: #6c7a7a; }
+        .btn-settings.active { background: #f1c40f; color: #1a1a1a; }
+        #timeline-container { flex: 1; position: relative; overflow: hidden; background: #1a1a1a; cursor: default; touch-action: none; }
+        #main-canvas { display: block; width: 100%; height: 100%; cursor: default; }
+
+        .tag-filter-dropdown {
+            display: none;
+            position: absolute;
+            top: 38px;
+            left: 0;
+            background: #2d2d2d;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 10px 14px;
+            min-width: 180px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+        }
+        .tag-filter-dropdown.show { display: block; }
+        .tag-filter-dropdown .filter-item {
+            display: flex;
+            align-items: center;
+            padding: 4px 0;
+            cursor: pointer;
+        }
+        .tag-filter-dropdown .filter-item:hover { background: #3a3a3a; }
+        .tag-filter-dropdown .filter-item input[type="checkbox"] {
+            margin-right: 8px;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        .tag-filter-dropdown .filter-item label {
+            color: #ccc;
+            font-size: 13px;
+            cursor: pointer;
+            flex: 1;
+        }
+        .tag-filter-dropdown .filter-divider {
+            border-top: 1px solid #444;
+            margin: 6px 0;
+        }
+        .tag-filter-dropdown .filter-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid #444;
+        }
+        .tag-filter-dropdown .filter-actions button {
+            background: #444;
+            border: none;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .tag-filter-dropdown .filter-actions button:hover { background: #555; }
+        .tag-filter-btn-wrap { position: relative; }
+
+        #modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: flex-end; }
+        #modal-box { background: #2d2d2d; padding: 16px; border-radius: 16px 16px 0 0; width: 100%; max-width: 100%; color: #fff; max-height: 90vh; overflow-y: auto; box-shadow: 0 -4px 20px rgba(0,0,0,0.5); border-top: 1px solid #444; }
+        #modal-box h2 { margin-top: 0; color: #f1c40f; font-size: 18px; margin-bottom: 12px; text-align: center; }
+        .form-group { margin-bottom: 10px; }
+        .form-group label { display: block; font-size: 13px; color: #aaa; margin-bottom: 3px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; background: #1a1a1a; border: 1px solid #555; color: #fff; border-radius: 8px; font-size: 15px; min-height: 40px; }
+        .form-group textarea { height: 100px; resize: vertical; font-family: monospace; font-size: 13px; }
+        .form-group small { display: block; margin-top: 4px; color: #666; font-size: 11px; }
+        .form-row { display: flex; gap: 8px; }
+        .form-row .form-group { flex: 1; }
+        .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #444; }
+        .form-actions button { padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 15px; min-height: 42px; flex: 1; }
+        .btn-save { background: #4CAF50; color: white; }
+        .btn-cancel { background: #666; color: white; }
+        .btn-delete { background: #e74c3c; color: white; }
+        .markdown-help-btn { background: #8e44ad; border: none; color: white; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; min-height: 40px; white-space: nowrap; margin-left: 8px; }
+        .markdown-help-btn:active { background: #6c3483; }
+        .label-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+        .label-row label { margin-bottom: 0; }
+        .toolbar { display: flex; gap: 8px; align-items: center; }
+        .toolbar-btn { background: #f39c12; border: none; color: #1a1a1a; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; min-height: 34px; display: inline-flex; align-items: center; gap: 4px; font-weight: bold; }
+        .toolbar-btn:active { background: #e67e22; }
+        .title-color-row { display: flex; gap: 10px; align-items: center; }
+        .title-color-row .form-group { flex: 1; margin-bottom: 0; }
+        .title-color-row .form-group:last-child { flex: 0 0 auto; }
+        .title-color-row .form-group label { display: none; }
+        .range-with-input { display: flex; gap: 10px; align-items: center; }
+        .range-with-input input[type="range"] { flex: 1; padding: 0; }
+        .range-with-input input[type="number"] { width: 60px; flex-shrink: 0; padding: 4px 6px; min-height: 32px; font-size: 13px; }
+        .markdown-help-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; }
+        .markdown-help-panel { background: #2d2d2d; border-radius: 16px; width: 90%; max-width: 550px; max-height: 85vh; overflow-y: auto; padding: 20px; border: 1px solid #555; position: relative; }
+        .markdown-help-panel h3 { color: #f1c40f; margin-bottom: 15px; font-size: 18px; text-align: center; }
+        .markdown-help-panel .close-btn { position: absolute; top: 12px; right: 16px; background: none; border: none; color: #aaa; font-size: 24px; cursor: pointer; padding: 0; line-height: 1; }
+        .markdown-help-panel .close-btn:active { color: #fff; }
+        .markdown-help-panel .section { margin-bottom: 20px; border-bottom: 1px solid #444; padding-bottom: 12px; }
+        .markdown-help-panel .section-title { color: #f1c40f; font-size: 15px; font-weight: bold; margin-bottom: 10px; }
+        .markdown-help-panel .example { background: #1a1a1a; padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; position: relative; }
+        .markdown-help-panel .example-code { color: #4CAF50; font-family: monospace; font-size: 12px; margin-bottom: 4px; padding-right: 60px; word-break: break-all; white-space: pre-wrap; }
+        .markdown-help-panel .copy-btn { position: absolute; top: 6px; right: 8px; background: #444; border: none; color: #aaa; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+        .markdown-help-panel .copy-btn:active { background: #555; color: #fff; }
+        .markdown-help-panel .example-result { color: #aaa; font-size: 12px; padding-left: 8px; border-left: 2px solid #555; margin-top: 6px; }
+        .markdown-help-panel .note { color: #888; font-size: 11px; text-align: center; margin-top: 15px; padding-top: 10px; border-top: 1px solid #444; }
+        .copy-toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #4CAF50; color: white; padding: 6px 12px; border-radius: 8px; font-size: 12px; z-index: 2100; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+        .copy-toast.show { opacity: 1; }
+        .img-upload-area { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .img-upload-btn { padding: 6px 10px; background: #444; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; min-height: 34px; }
+        #img-preview { max-width: 60px; max-height: 60px; border-radius: 4px; border: 1px solid #555; display: none; }
+        #info-card { display: none; position: fixed; bottom: 16px; left: 10px; right: 10px; background: #333; border: 1px solid #555; padding: 14px; border-radius: 12px; max-height: 50vh; z-index: 500; box-shadow: 0 4px 20px rgba(0,0,0,0.9); pointer-events: auto; flex-direction: column; overflow: hidden; }
+        #info-card .scroll-area { flex: 1; overflow-y: auto; margin-bottom: 8px; padding-right: 4px; }
+        #info-card .scroll-area::-webkit-scrollbar { width: 4px; }
+        #info-card .scroll-area::-webkit-scrollbar-thumb { background: #555; border-radius: 2px; }
+        #info-card h3 { margin: 0 0 4px 0; font-size: 17px; }
+        #info-card .meta { font-size: 12px; color: #888; margin-bottom: 6px; }
+        #info-card .desc-content { margin: 0; font-size: 14px; color: #ddd; line-height: 1.5; }
+        #info-card .desc-content p { margin: 0 0 8px 0; }
+        #info-card .desc-content p:last-child { margin-bottom: 0; }
+        #info-card .desc-content h1, #info-card .desc-content h2, #info-card .desc-content h3 { color: #f1c40f; margin: 8px 0 4px 0; }
+        #info-card .desc-content h1 { font-size: 18px; }
+        #info-card .desc-content h2 { font-size: 16px; }
+        #info-card .desc-content h3 { font-size: 15px; }
+        #info-card .desc-content ul, #info-card .desc-content ol { margin: 4px 0 8px 20px; }
+        #info-card .desc-content li { margin: 2px 0; }
+        #info-card .desc-content code { background: #222; padding: 2px 4px; border-radius: 4px; font-family: monospace; font-size: 12px; }
+        #info-card .desc-content pre { background: #222; padding: 8px; border-radius: 6px; overflow-x: auto; margin: 8px 0; }
+        #info-card .desc-content blockquote { border-left: 3px solid #f1c40f; margin: 8px 0; padding-left: 12px; color: #aaa; }
+        #info-card .desc-content a { color: #3498db; text-decoration: none; }
+        #info-card .desc-content a:hover { text-decoration: underline; }
+        #info-card .desc-content mark { background: #f1c40f; color: #1a1a1a; padding: 0 2px; border-radius: 3px; }
+        #info-card .desc-content .highlight-key { color: #f1c40f; font-size: 18px; font-weight: bold; }
+        #info-card .img-preview { margin: 6px 0; max-width: 100%; max-height: 100px; border-radius: 4px; object-fit: cover; display: none; }
+        #info-card .link-area { margin: 4px 0; }
+        #info-card .link-area a { color: #3498db; text-decoration: none; font-size: 13px; word-break: break-all; }
+        #info-card .actions { flex-shrink: 0; border-top: 1px solid #444; padding-top: 8px; display: flex; gap: 6px; }
+        #info-card .actions button { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; min-height: 38px; flex: 1; }
+        .card-btn-edit { background: #3498db; color: white; }
+        .card-btn-del { background: #e74c3c; color: white; }
+        #card-branch-info { margin-top: 6px; font-size: 12px; color: #888; cursor: pointer; }
+        #card-branch-info:hover { color: #f1c40f; }
+        #loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #666; font-size: 14px; }
+        #undo-toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #2d2d2d; border: 1px solid #555; padding: 8px 16px; border-radius: 8px; color: #fff; font-size: 14px; z-index: 9999; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.9); max-width: 90%; white-space: nowrap; }
+        #undo-toast span { color: #f39c12; }
+        .mt-5 { margin-top: 5px; }
+        .text-small { font-size: 12px; color: #666; }
+        .btn-add-level { background: #f39c12; color: #1a1a1a; width: 36px; padding: 4px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; min-height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .btn-add-level:active { background: #e67e22; }
+        #input-level { flex: 1; background: #2d2d2d; border: 1px solid #555; color: #fff; border-radius: 6px; padding: 10px; font-size: 15px; min-height: 40px; cursor: pointer; }
+        #input-level:focus { outline: none; border-color: #f1c40f; }
+        #input-level option { background: #2d2d2d; color: #fff; padding: 6px; }
+
+        /* ★ 标签选择器 - 新样式 */
+        .tag-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            align-items: center;
+            padding: 2px 0;
+            min-height: 32px;
+        }
+        .tag-selector .tag-item {
+            background: #3a3a3a;
+            color: #ddd;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border: 1px solid #555;
+            cursor: default;
+        }
+        .tag-selector .tag-item.active {
+            background: #f1c40f;
+            color: #1a1a1a;
+            border-color: #f1c40f;
+        }
+        .tag-selector .tag-item .remove-tag {
+            cursor: pointer;
+            font-size: 12px;
+            color: inherit;
+            opacity: 0.6;
+        }
+        .tag-selector .tag-item .remove-tag:hover { opacity: 1; }
+        .tag-selector .tag-select-btn {
+            background: #444;
+            border: none;
+            color: #aaa;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px dashed #666;
+            white-space: nowrap;
+            min-height: 24px;
+        }
+        .tag-selector .tag-select-btn:hover { background: #555; color: #fff; }
+        .tag-selector .tag-add-btn {
+            background: #444;
+            border: none;
+            color: #aaa;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            cursor: pointer;
+            border: 1px dashed #666;
+            white-space: nowrap;
+            min-height: 24px;
+        }
+        .tag-selector .tag-add-btn:hover { background: #555; color: #fff; }
+
+        /* 标签选择下拉菜单（紧贴按钮） */
+        .tag-select-popup {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            margin-top: 4px;
+            background: #2d2d2d;
+            border: 1px solid #555;
+            border-radius: 8px;
+            padding: 8px 12px;
+            z-index: 600;
+            min-width: 160px;
+            max-height: 200px;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+        }
+        .tag-select-popup.show { display: block; }
+        .tag-select-popup .popup-item {
+            display: flex;
+            align-items: center;
+            padding: 3px 0;
+            cursor: pointer;
+        }
+        .tag-select-popup .popup-item:hover { background: #3a3a3a; }
+        .tag-select-popup .popup-item input[type="checkbox"] {
+            margin-right: 8px;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+        }
+        .tag-select-popup .popup-item label {
+            color: #ccc;
+            font-size: 13px;
+            cursor: pointer;
+            flex: 1;
+        }
+        .tag-select-popup .popup-item .del-tag {
+            color: #e74c3c;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 0 4px;
+            opacity: 0.5;
+        }
+        .tag-select-popup .popup-item .del-tag:hover { opacity: 1; }
+        .tag-select-popup .popup-divider {
+            border-top: 1px solid #444;
+            margin: 4px 0;
+        }
+        .tag-select-popup .popup-add-section {
+            display: flex;
+            gap: 4px;
+            padding-top: 4px;
+            margin-top: 4px;
+            border-top: 1px solid #444;
+        }
+        .tag-select-popup .popup-add-section input {
+            flex: 1;
+            background: #1a1a1a;
+            border: 1px solid #555;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 13px;
+            min-height: 28px;
+        }
+        .tag-select-popup .popup-add-section input:focus { outline: none; border-color: #f1c40f; }
+        .tag-select-popup .popup-add-section button {
+            background: #f1c40f;
+            border: none;
+            color: #1a1a1a;
+            padding: 4px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            min-height: 28px;
+        }
+        .tag-select-popup .popup-add-section button:hover { background: #e6b800; }
+        .tag-select-popup .popup-empty {
+            color: #666;
+            font-size: 13px;
+            padding: 4px 0;
+            text-align: center;
+        }
+
+        .tag-selector-wrap { position: relative; display: inline-block; width: 100%; }
+
+        @media (min-width: 768px) {
+            #header { padding: 10px 20px; }
+            #modal-box { max-width: 500px; border-radius: 16px; }
+            #info-card { left: 50%; transform: translateX(-50%); width: 400px; max-height: 60vh; }
+            .markdown-help-panel { max-width: 600px; }
+        }
+        #slide-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #666;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0.4;
+            transition: opacity 0.5s;
+            text-align: center;
+            background: rgba(0,0,0,0.4);
+            padding: 4px 14px;
+            border-radius: 12px;
+            border: 1px solid #333;
+            white-space: nowrap;
+        }
+        #slide-hint.hidden { opacity: 0; }
+
+        /* ===== 设置面板样式 ===== */
+        #settings-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.75);
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.25s ease;
+        }
+        #settings-overlay.show { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        #settings-panel {
+            background: #2d2d2d;
+            border-radius: 16px;
+            width: 92%;
+            max-width: 540px;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 20px 24px 24px;
+            border: 1px solid #444;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.8);
+            animation: slideUp 0.3s ease;
+        }
+        #settings-panel::-webkit-scrollbar { width: 4px; }
+        #settings-panel::-webkit-scrollbar-thumb { background: #555; border-radius: 2px; }
+        #settings-panel .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #444;
+        }
+        #settings-panel .settings-header h2 { color: #f1c40f; font-size: 20px; margin: 0; }
+        #settings-panel .settings-close {
+            background: none;
+            border: none;
+            color: #aaa;
+            font-size: 28px;
+            cursor: pointer;
+            padding: 0 6px;
+            line-height: 1;
+        }
+        #settings-panel .settings-close:hover { color: #fff; }
+        #settings-panel .settings-section {
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #3a3a3a;
+        }
+        #settings-panel .settings-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        #settings-panel .settings-section-title {
+            color: #f1c40f;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        #settings-panel .settings-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 0;
+            min-height: 36px;
+        }
+        #settings-panel .settings-row label {
+            color: #ccc;
+            font-size: 13px;
+            flex: 0 0 80px;
+        }
+        #settings-panel .settings-row .settings-control {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        #settings-panel .settings-row .settings-control input[type="color"] {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border: 2px solid #555;
+            border-radius: 6px;
+            cursor: pointer;
+            background: transparent;
+        }
+        #settings-panel .settings-row .settings-control input[type="range"] {
+            width: 120px;
+            cursor: pointer;
+            background: #444;
+            height: 4px;
+            border-radius: 2px;
+            -webkit-appearance: none;
+        }
+        #settings-panel .settings-row .settings-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #f1c40f;
+            cursor: pointer;
+        }
+        #settings-panel .settings-row .settings-control input[type="number"],
+        #settings-panel .settings-row .settings-control input[type="text"] {
+            width: 56px;
+            padding: 4px 6px;
+            background: #1a1a1a;
+            border: 1px solid #555;
+            color: #fff;
+            border-radius: 4px;
+            font-size: 13px;
+            text-align: center;
+        }
+        #settings-panel .settings-row .settings-control input[type="number"]:focus,
+        #settings-panel .settings-row .settings-control input[type="text"]:focus {
+            outline: none;
+            border-color: #f1c40f;
+        }
+        #settings-panel .settings-row .settings-control .color-value {
+            color: #aaa;
+            font-size: 12px;
+            font-family: monospace;
+            min-width: 50px;
+        }
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .toggle-switch input { display: none; }
+        .toggle-switch .slider {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #555;
+            border-radius: 12px;
+            transition: 0.3s;
+        }
+        .toggle-switch .slider::before {
+            content: '';
+            position: absolute;
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background: #fff;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+        .toggle-switch input:checked + .slider { background: #4CAF50; }
+        .toggle-switch input:checked + .slider::before { transform: translateX(20px); }
+        .settings-level-dropdown { position: relative; width: 100%; }
+        .settings-level-dropdown .level-toggle {
+            width: 100%;
+            padding: 8px 12px;
+            background: #1a1a1a;
+            border: 1px solid #555;
+            border-radius: 6px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 13px;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .settings-level-dropdown .level-toggle:hover { border-color: #777; }
+        .settings-level-dropdown .level-dropdown-list {
+            display: none;
+            position: absolute;
+            top: 42px;
+            left: 0;
+            right: 0;
+            background: #1a1a1a;
+            border: 1px solid #555;
+            border-radius: 6px;
+            padding: 8px 0;
+            z-index: 100;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .settings-level-dropdown .level-dropdown-list.show { display: block; }
+        .settings-level-dropdown .level-item {
+            display: flex;
+            align-items: center;
+            padding: 6px 14px;
+            cursor: pointer;
+        }
+        .settings-level-dropdown .level-item:hover { background: #2d2d2d; }
+        .settings-level-dropdown .level-item input[type="checkbox"] {
+            margin-right: 10px;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        .settings-level-dropdown .level-item input[type="checkbox"]:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .settings-level-dropdown .level-item label {
+            color: #ccc;
+            font-size: 13px;
+            cursor: pointer;
+            flex: 1;
+        }
+        .settings-level-dropdown .level-item label.disabled { color: #666; }
+        .settings-level-dropdown .reset-levels {
+            padding: 6px 14px;
+            text-align: center;
+            border-top: 1px solid #333;
+            margin-top: 4px;
+            padding-top: 8px;
+        }
+        .settings-level-dropdown .reset-levels button {
+            background: none;
+            border: 1px solid #555;
+            color: #f1c40f;
+            padding: 4px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .settings-level-dropdown .reset-levels button:hover { background: #333; }
+        .settings-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid #444;
+        }
+        .settings-actions button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            flex: 1;
+        }
+        .settings-actions .btn-reset { background: #e74c3c; color: white; }
+        .settings-actions .btn-reset:hover { background: #c0392b; }
+        .settings-actions .btn-close-settings { background: #555; color: white; }
+        .settings-actions .btn-close-settings:hover { background: #666; }
+        .settings-row .view-inputs {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .settings-row .view-inputs input[type="number"] {
+            width: 70px;
+            padding: 4px 6px;
+            background: #1a1a1a;
+            border: 1px solid #555;
+            color: #fff;
+            border-radius: 4px;
+            font-size: 13px;
+            text-align: center;
+        }
+        .settings-row .view-inputs input[type="number"]:focus {
+            outline: none;
+            border-color: #f1c40f;
+        }
+        .settings-row .view-inputs .view-apply {
+            padding: 4px 12px;
+            background: #3498db;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .settings-row .view-inputs .view-apply:hover { background: #2980b9; }
+
+        .card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin: 4px 0 6px 0;
+        }
+        .card-tags .tag-badge {
+            background: #3a3a3a;
+            color: #ddd;
+            padding: 1px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            border: 1px solid #555;
+        }
+        .card-tags .tag-badge.active-tag { background: #f1c40f; color: #1a1a1a; border-color: #f1c40f; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js">
+    </script>
+</head>
+<body>
+    <div id="header">
+        <div class="left-buttons">
+            <button class="mode-switch" id="modeSwitchBtn" onclick="toggleViewMode()">
+                <span class="mode-label" id="modeLabelPrefix">📂 分支事件</span>
+                <span id="modeLabel">显示</span>
+            </button>
+            <div class="tag-filter-btn-wrap">
+                <button class="tag-filter-btn" id="tagFilterBtn" onclick="toggleTagFilter()">
+                    🏷️ <span id="tagFilterLabel">全部</span>
+                    <span class="badge" id="tagFilterBadge" style="display:none;"></span>
+                </button>
+                <div class="tag-filter-dropdown" id="tagFilterDropdown">
+                    <div class="filter-item" onclick="toggleAllTags()">
+                        <input type="checkbox" id="filterAll" checked onchange="toggleAllTags()">
+                        <label for="filterAll">全部显示</label>
+                    </div>
+                    <div class="filter-divider"></div>
+                    <div id="tagFilterList"></div>
+                    <div class="filter-divider"></div>
+                    <div class="filter-item" onclick="toggleNoTagFilter()">
+                        <input type="checkbox" id="filterNoTag" onchange="toggleNoTagFilter()">
+                        <label for="filterNoTag">📭 无标签</label>
+                    </div>
+                    <div class="filter-divider"></div>
+                    <div class="filter-actions">
+                        <button onclick="selectAllTags()">全选</button>
+                        <button onclick="clearAllTags()">清空</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="controls">
+            <div class="buttons">
+                <button class="btn-primary" onclick="openModal()" title="新增">➕</button>
+                <button class="btn-undo" onclick="undo()" title="撤销">↩</button>
+                <button onclick="saveJSON()" title="备份">💾</button>
+                <button onclick="document.getElementById('fileInput').click()" title="恢复">📂</button>
+                <button class="btn-settings" id="settingsBtn" onclick="toggleSettings()" title="设置">⚙️</button>
+                <input type="file" id="fileInput" accept=".json" style="display:none" onchange="loadJSON(event)">
+            </div>
+        </div>
+    </div>
+    <div id="timeline-container">
+        <canvas id="main-canvas"></canvas>
+        <div id="loading">加载中...</div>
+        <div id="slide-hint">⬆ 上滑隐藏 ⬇ 下滑显示</div>
+    </div>
+
+    <!-- 设置面板 -->
+    <div id="settings-overlay" onclick="if(event.target===this)closeSettings()">
+        <div id="settings-panel">
+            <div class="settings-header">
+                <h2>⚙️ 设置</h2>
+                <button class="settings-close" onclick="closeSettings()">&times;</button>
+            </div>
+            <div class="settings-section">
+                <div class="settings-section-title">■ 显示</div>
+                <div class="settings-row">
+                    <label>背景颜色</label>
+                    <div class="settings-control">
+                        <input type="color" id="setBgColor" value="#1a1a1a" onchange="applySetting('bgColor')">
+                        <span class="color-value" id="setBgColorVal">#1a1a1a</span>
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <label>标尺</label>
+                    <div class="settings-control">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="setRuler" checked onchange="applySetting('ruler')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <label>音乐</label>
+                    <div class="settings-control">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="setMusic" onchange="applySetting('music')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-section">
+                <div class="settings-section-title">■ 层级管理</div>
+                <div class="settings-level-dropdown" id="settingsLevelDropdown">
+                    <button class="level-toggle" onclick="toggleSettingsLevelList()">
+                        <span>📂 点击选择层级</span>
+                        <span>▼</span>
+                    </button>
+                    <div class="level-dropdown-list" id="settingsLevelList"></div>
+                    <div class="reset-levels">
+                        <button onclick="resetAllLevels()">全部显示</button>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-section">
+                <div class="settings-section-title">■ 外观</div>
+                <div class="settings-row">
+                    <label>字体大小</label>
+                    <div class="settings-control">
+                        <input type="range" id="setFontSize" min="8" max="24" value="13" oninput="syncNum('setFontSize','setFontSizeNum');applySetting('fontSize')">
+                        <input type="number" id="setFontSizeNum" min="8" max="24" value="13" onchange="syncRange('setFontSize','setFontSizeNum');applySetting('fontSize')">
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <label>主线颜色</label>
+                    <div class="settings-control">
+                        <input type="color" id="setMainColor" value="#f1c40f" onchange="applySetting('mainColor')">
+                        <span class="color-value" id="setMainColorVal">#f1c40f</span>
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <label>主线粗细</label>
+                    <div class="settings-control">
+                        <input type="range" id="setMainWidth" min="2" max="16" value="6" oninput="syncNum('setMainWidth','setMainWidthNum');applySetting('mainWidth')">
+                        <input type="number" id="setMainWidthNum" min="2" max="16" value="6" onchange="syncRange('setMainWidth','setMainWidthNum');applySetting('mainWidth')">
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <label>标尺颜色</label>
+                    <div class="settings-control">
+                        <input type="color" id="setRulerColor" value="#555555" onchange="applySetting('rulerColor')">
+                        <span class="color-value" id="setRulerColorVal">#555555</span>
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <label>刻度文字大小</label>
+                    <div class="settings-control">
+                        <input type="range" id="setTickSize" min="12" max="40" value="24" oninput="syncNum('setTickSize','setTickSizeNum');applySetting('tickSize')">
+                        <input type="number" id="setTickSizeNum" min="12" max="40" value="24" onchange="syncRange('setTickSize','setTickSizeNum');applySetting('tickSize')">
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <label>虚线颜色</label>
+                    <div class="settings-control">
+                        <input type="color" id="setDashColor" value="#f1c40f" onchange="applySetting('dashColor')">
+                        <span class="color-value" id="setDashColorVal">#f1c40f</span>
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <label>虚线样式</label>
+                    <div class="settings-control">
+                        <input type="text" id="setDashStyle" value="8, 6" onchange="applySetting('dashStyle')" style="width:70px;">
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <label>事件块圆角</label>
+                    <div class="settings-control">
+                        <input type="range" id="setCornerRadius" min="0" max="20" value="0" oninput="syncNum('setCornerRadius','setCornerRadiusNum');applySetting('cornerRadius')">
+                        <input type="number" id="setCornerRadiusNum" min="0" max="20" value="0" onchange="syncRange('setCornerRadius','setCornerRadiusNum');applySetting('cornerRadius')">
+                    </div>
+                </div>
+            </div>
+            <div class="settings-section">
+                <div class="settings-section-title">■ 视图范围</div>
+                <div class="settings-row">
+                    <label>起始年份</label>
+                    <div class="settings-control">
+                        <div class="view-inputs">
+                            <input type="number" id="setViewStart" value="-500" step="10">
+                            <span style="color:#666;">~</span>
+                            <input type="number" id="setViewEnd" value="500" step="10">
+                            <button class="view-apply" onclick="applyViewRange()">应用</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-actions">
+                <button class="btn-reset" onclick="resetAllSettings()">恢复默认设置</button>
+                <button class="btn-close-settings" onclick="closeSettings()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-overlay">
+        <div id="modal-box">
+            <h2 id="modal-title">录入历史事件</h2>
+            <div class="title-color-row">
+                <div class="form-group"><label>标题</label><input type="text" id="input-title" placeholder="留空则不显示文字"></div>
+                <div class="form-group" style="flex:0 0 auto;"><input type="color" id="input-color" value="#ff6b6b" style="width:44px;height:44px;padding:0;border:none;border-radius:6px;cursor:pointer;"></div>
+            </div>
+            <div class="form-group"><label>字号</label><input type="number" id="input-text-size" value="13" min="8" max="20"><span class="text-small">px</span></div>
+            <div class="form-group">
+                <label>层级</label>
+                <div style="display:flex;gap:6px;align-items:center;">
+                    <select id="input-level"></select>
+                    <button class="btn-add-level" onclick="addLevelOption()">➕</button>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>开始</label><input type="number" id="input-start" value="0"></div>
+                <div class="form-group"><label>结束</label><input type="number" id="input-end" value="0"></div>
+            </div>
+            <div class="form-group"><label>高度缩放</label><div class="range-with-input"><input type="range" id="input-height-scale" min="1" max="200" value="100"><input type="number" id="input-height-scale-num" min="1" max="200" value="100"></div></div>
+            <div class="form-group"><label>透明度</label><div class="range-with-input"><input type="range" id="input-opacity" min="0" max="100" value="80"><input type="number" id="input-opacity-num" min="0" max="100" value="80"></div></div>
+            <div class="form-group">
+                <label>分支名称</label>
+                <div style="display:flex;gap:6px;">
+                    <input type="text" id="input-branch" placeholder="留空=主时间轴，输入名称创建分支" style="flex:1;">
+                    <select id="branchSelect" style="flex:1;padding:10px;background:#1a1a1a;border:1px solid #555;color:#fff;border-radius:8px;min-height:40px;" onchange="document.getElementById('input-branch').value = this.value;">
+                        <option value="">— 选择已有分支 —</option>
+                    </select>
+                </div>
+                <small>留空表示主时间轴事件。输入分支名称后，该事件成为分支入口（主时间轴始终可见）。</small>
+            </div>
+
+            <!-- ★ 标签选择区域 - 左右布局 -->
+            <div class="form-group">
+                <label>🏷️ 标签</label>
+                <div class="tag-selector-wrap">
+                    <div class="tag-selector" id="tagSelector">
+                        <span id="tagSelectedDisplay" style="color:#666;font-size:13px;">暂无标签</span>
+                    </div>
+                    <div class="tag-select-popup" id="tagSelectPopup">
+                        <div id="tagPopupList"></div>
+                        <div class="popup-divider"></div>
+                        <div class="popup-add-section">
+                            <input type="text" id="tagPopupInput" placeholder="新标签名称..." onkeydown="if(event.key==='Enter')confirmPopupAddTag()">
+                            <button onclick="confirmPopupAddTag()">添加</button>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:6px;margin-top:4px;width:100%;">
+                        <button class="tag-select-btn" onclick="toggleTagPopup()" style="flex:1;padding:8px 12px;background:#2d2d2d;border:1px solid #555;border-radius:6px;color:#fff;cursor:pointer;font-size:13px;text-align:center;min-height:36px;">🏷️ 选择标签</button>
+                        <button class="tag-add-btn" onclick="openTagPopupAdd()" style="padding:8px 16px;background:#f1c40f;border:none;border-radius:6px;color:#1a1a1a;cursor:pointer;font-size:13px;font-weight:bold;min-height:36px;white-space:nowrap;">+ 添加</button>
+                        <span style="color:#888;font-size:12px;margin-left:6px;display:flex;align-items:center;" id="tagSelectedInfo"></span>
+                    </div>
+                </div>
+                <small>点击「📂 选择标签」展开所有标签进行多选，点击「+ 添加」创建新标签</small>
+            </div>
+
+            <div class="form-group">
+                <div class="label-row"><label>备注（支持 Markdown）</label><div class="toolbar"><button type="button" class="toolbar-btn" id="highlightBtn">⭐ 重点</button><button type="button" class="markdown-help-btn" onclick="showMarkdownHelp()">📘 语法速查</button></div></div>
+                <textarea id="input-desc" placeholder="支持 Markdown 语法，输入后保存即可看到效果。快捷标记重点：选中文字后点击「⭐ 重点」按钮，或直接输入 !!文字!!"></textarea>
+                <small>!!文字!! = 黄色加粗大号重点标记；其他 Markdown 语法：#标题、-列表、**粗体**、[链接](url)、换行即分段</small>
+            </div>
+            <div class="form-group">
+                <label>图片</label>
+                <div class="img-upload-area">
+                    <button class="img-upload-btn" onclick="document.getElementById('imgFileInput').click()">📁 选择</button>
+                    <input type="file" id="imgFileInput" accept="image/*" onchange="handleImageUpload(event)">
+                    <img id="img-preview" alt="预览"><span id="img-base64-hint" class="text-small"></span>
+                    <button class="img-upload-btn" style="background:#666;" onclick="clearImage()">✕</button>
+                </div>
+            </div>
+            <div class="form-group"><label>链接</label><input type="url" id="input-link" placeholder="https://baike.baidu.com/item/..."></div>
+            <div class="form-group" id="bg-img-group" style="display:none;">
+                <label>🎨 朝代背景图 (层级2)</label>
+                <div class="img-upload-area">
+                    <button class="img-upload-btn" onclick="document.getElementById('bgImgFileInput').click()">🖼 选择</button>
+                    <input type="file" id="bgImgFileInput" accept="image/*" onchange="handleBgImageUpload(event)">
+                    <span id="bg-img-hint" class="text-small"></span>
+                    <button class="img-upload-btn" style="background:#666;" onclick="clearBgImage()">✕</button>
+                </div>
+                <div class="mt-5"><label>透明度</label><input type="range" id="input-bg-opacity" min="0" max="100" value="30"><span id="bg-opacity-display" style="font-size:13px;color:#aaa;">30%</span></div>
+            </div>
+            <div class="form-group" id="music-group" style="display:none;">
+                <label>🎵 朝代音乐 (悬停播放)</label>
+                <div class="img-upload-area">
+                    <button class="img-upload-btn" onclick="document.getElementById('musicFileInput').click()">🎵 选择音乐</button>
+                    <input type="file" id="musicFileInput" accept="audio/*" onchange="handleMusicUpload(event)">
+                    <span id="music-hint" class="text-small"></span>
+                    <button class="img-upload-btn" style="background:#666;" onclick="clearMusic()">✕</button>
+                </div>
+                <span class="text-small">支持 mp3/m4a 格式，建议 1MB 以内</span>
+            </div>
+            <div class="form-actions">
+                <button class="btn-save" onclick="saveEvent()">保存</button>
+                <button class="btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn-delete" id="btn-delete" style="display:none;" onclick="deleteEvent()">删除</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="info-card">
+        <div class="scroll-area">
+            <h3 id="card-title">标题</h3>
+            <div class="card-tags" id="cardTags"></div>
+            <div class="meta" id="card-date">年份</div>
+            <div id="card-desc" class="desc-content"></div>
+            <img id="card-img" class="img-preview" alt="图片预览">
+            <div class="link-area" id="card-link-area"><a href="#" target="_blank" id="card-link">🔗 百科链接</a></div>
+            <div id="card-branch-info"></div>
+        </div>
+        <div class="actions">
+            <button class="card-btn-edit" onclick="editCurrentEvent()">✎ 编辑</button>
+            <button class="card-btn-del" onclick="deleteCurrentEvent()">🗑 删除</button>
+        </div>
+    </div>
+
+    <div id="markdownHelpOverlay" class="markdown-help-overlay">
+        <div class="markdown-help-panel">
+            <button class="close-btn" onclick="closeMarkdownHelp()">&times;</button>
+            <h3>📝 语法速查</h3>
+            <div class="section"><div class="section-title">重点标记（不换行）</div><div class="example" data-code="!!重点文字!!"><div class="example-code">!!重点文字!!</div><button class="copy-btn" onclick="copyCode(this)">复制</button><div class="example-result">→ <span style="color:#f1c40f;font-size:18px;font-weight:bold;">重点文字</span></div></div></div>
+            <div class="section"><div class="section-title">文本格式</div><div class="example" data-code="**粗体文字**"><div class="example-code">**粗体文字**</div><button class="copy-btn" onclick="copyCode(this)">复制</button><div class="example-result">→ <strong>粗体文字</strong></div></div><div class="example" data-code="*斜体文字*"><div class="example-code">*斜体文字*</div><button class="copy-btn" onclick="copyCode(this)">复制</button><div class="example-result">→ <em>斜体文字</em></div></div><div class="example" data-code="`行内代码`"><div class="example-code">`行内代码`</div><button class="copy-btn" onclick="copyCode(this)">复制</button><div class="example-result">→ <code>行内代码</code></div></div></div>
+            <div class="section"><div class="section-title">标题（换行）</div><div class="example" data-code="# 一级标题\n## 二级标题\n### 三级标题"><div class="example-code"># 一级标题<br>## 二级标题<br>### 三级标题</div><button class="copy-btn" onclick="copyCode(this)">复制</button></div></div>
+            <div class="section"><div class="section-title">列表</div><div class="example" data-code="- 无序列表项 1\n- 无序列表项 2"><div class="example-code">- 无序列表项 1<br>- 无序列表项 2</div><button class="copy-btn" onclick="copyCode(this)">复制</button></div><div class="example" data-code="1. 有序列表项 1\n2. 有序列表项 2"><div class="example-code">1. 有序列表项 1<br>2. 有序列表项 2</div><button class="copy-btn" onclick="copyCode(this)">复制</button></div></div>
+            <div class="section"><div class="section-title">链接</div><div class="example" data-code="[显示文字](https://网址)"><div class="example-code">[显示文字](https://网址)</div><button class="copy-btn" onclick="copyCode(this)">复制</button></div></div>
+            <div class="section"><div class="section-title">引用</div><div class="example" data-code="> 这是一段引用文字"><div class="example-code">&gt; 这是一段引用文字</div><button class="copy-btn" onclick="copyCode(this)">复制</button></div></div>
+            <div class="section"><div class="section-title">分隔线</div><div class="example" data-code="---"><div class="example-code">---</div><button class="copy-btn" onclick="copyCode(this)">复制</button></div></div>
+            <div class="note">💡 提示：点击「复制」按钮可复制代码到剪贴板<br>保存后点击时间轴上的色块，即可看到格式化效果</div>
+        </div>
+    </div>
+
+    <div id="copyToast" class="copy-toast">已复制到剪贴板</div>
+    <div id="undo-toast">↩️ <span id="undo-action">操作</span></div>
+
+    <script>
+        // ======================== 核心数据 ========================
+        let events = [];
+        let nextId = 1;
+        let selectedId = null;
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartTime = 0;
+        let viewStartYear = -500;
+        let viewEndYear = 500;
+
+        let currentCardEventId = null;
+        let maxLevel = 5;
+        let fontSize = 13;
+        let bgColor = '#1a1a1a';
+
+        let currentImageBase64 = '';
+        let currentBgImageBase64 = '';
+        let currentMusicBase64 = '';
+
+        let musicEnabled = false;
+        let rulerEnabled = true;
+
+        // ★ 标签系统
+        let selectedTags = [];
+        let filterTags = [];
+        let filterNoTag = false;
+        let allTagNames = [];
+
+        let settings = {
+            bgColor: '#1a1a1a',
+            ruler: true,
+            music: false,
+            fontSize: 13,
+            mainColor: '#f1c40f',
+            mainWidth: 6,
+            rulerColor: '#555555',
+            tickSize: 24,
+            dashColor: '#f1c40f',
+            dashStyle: '8, 6',
+            cornerRadius: 0,
+            viewStart: -500,
+            viewEnd: 500
+        };
+
+        const canvas = document.getElementById('main-canvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('timeline-container');
+
+        let currentAudio = null;
+        let currentPlayingEventId = null;
+
+        let hoveredId = null;
+        let touchedId = null;
+        let rulerMouseX = -1;
+
+        let dragData = null;
+        let isDraggingEvent = false;
+        let dragThreshold = 8;
+        let dragStartMouseY = 0;
+        let dragStartEventY = 0;
+        let dragStartLevel = 0;
+        let dragAccumulatedOffset = 0;
+        let dragStartMouseYGlobal = 0;
+
+        let showBranchEntries = true;
+        let currentBranch = null;
+
+        let clipOffset = 0;
+        const CLIP_MIN = -800;
+        let clipMax = 0;
+
+        let isMouseDown = false;
+        let isVerticalDrag = false;
+        let isHorizontalDrag = false;
+        let horizontalDragStartX = 0;
+        let horizontalStartTime = 0;
+        let verticalDragStartY = 0;
+        let verticalStartOffset = 0;
+
+        let touchVerticalDrag = false;
+        let touchHorizontalDrag = false;
+        let touchHorizontalStartX = 0;
+        let touchHorizontalStartTime = 0;
+        let touchVerticalStartY = 0;
+        let touchVerticalStartOffset = 0;
+
+        // ======================== 标签系统函数 ========================
+
+        function getAllTags() {
+            const tagSet = new Set();
+            events.forEach(e => {
+                if (e.tags && Array.isArray(e.tags)) {
+                    e.tags.forEach(t => { if (t && t.trim()) tagSet.add(t.trim()); });
+                }
+            });
+            return Array.from(tagSet).sort();
+        }
+
+        function getEventTags(eventId) {
+            const ev = events.find(e => e.id === eventId);
+            return ev && ev.tags ? ev.tags : [];
+        }
+
+        function updateAllTagNames() {
+            allTagNames = getAllTags();
+        }
+
+        function countTagUsage(tagName) {
+            let count = 0;
+            events.forEach(e => {
+                if (e.tags && e.tags.includes(tagName)) count++;
+            });
+            return count;
+        }
+
+        // ★ 删除标签
+        function deleteTag(tagName) {
+            const count = countTagUsage(tagName);
+            let msg = '确定删除标签「' + tagName + '」？';
+            if (count > 0) {
+                msg += '\n该标签被 ' + count + ' 个事件使用，删除后这些事件将变为无标签。';
+            }
+            if (!confirm(msg)) return;
+
+            // 从所有事件中移除该标签
+            events.forEach(e => {
+                if (e.tags && e.tags.includes(tagName)) {
+                    e.tags = e.tags.filter(t => t !== tagName);
+                }
+            });
+
+            // 从筛选中移除
+            filterTags = filterTags.filter(t => t !== tagName);
+
+            // 如果当前编辑的标签中有这个，也移除
+            selectedTags = selectedTags.filter(t => t !== tagName);
+
+            updateAllTagNames();
+            renderTagSelector();
+            renderTagFilter();
+            render();
+            showUndoToast('已删除标签: ' + tagName);
+        }
+
+        // ★ 渲染标签选择器 - 只显示已选中的标签
+        function renderTagSelector() {
+            const container = document.getElementById('tagSelector');
+            const info = document.getElementById('tagSelectedInfo');
+            const display = document.getElementById('tagSelectedDisplay');
+            if (!container) return;
+
+            // 更新显示已选标签
+            if (selectedTags.length > 0) {
+                display.innerHTML = selectedTags.map(t =>
+                    '<span class="tag-item active">' + t +
+                    '<span class="remove-tag" onclick="event.stopPropagation();removeSelectedTag(\'' + t + '\')">✕</span></span>'
+                ).join('');
+                info.textContent = '已选 ' + selectedTags.length + ' 个';
+            } else {
+                display.innerHTML = '<span style="color:#666;font-size:13px;">暂无标签</span>';
+                info.textContent = '';
+            }
+
+            // 更新弹窗列表
+            renderTagPopupList();
+        }
+
+        function removeSelectedTag(tag) {
+            selectedTags = selectedTags.filter(t => t !== tag);
+            renderTagSelector();
+        }
+
+        // ★ 渲染标签弹窗列表
+        function renderTagPopupList() {
+            const list = document.getElementById('tagPopupList');
+            if (!list) return;
+            updateAllTagNames();
+            list.innerHTML = '';
+            if (allTagNames.length === 0) {
+                list.innerHTML = '<div class="popup-empty">暂无标签，点击下方添加</div>';
+                return;
+            }
+            allTagNames.forEach(tag => {
+                const item = document.createElement('div');
+                item.className = 'popup-item';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = selectedTags.includes(tag);
+                cb.onchange = function() {
+                    if (this.checked) {
+                        if (!selectedTags.includes(tag)) selectedTags.push(tag);
+                    } else {
+                        selectedTags = selectedTags.filter(t => t !== tag);
+                    }
+                    renderTagSelector();
+                };
+                const label = document.createElement('label');
+                label.textContent = tag;
+                const del = document.createElement('span');
+                del.className = 'del-tag';
+                del.textContent = '✕';
+                del.title = '删除标签';
+                del.onclick = function(e) {
+                    e.stopPropagation();
+                    deleteTag(tag);
+                };
+                item.appendChild(cb);
+                item.appendChild(label);
+                item.appendChild(del);
+                // 点击行切换checkbox
+                item.onclick = function(e) {
+                    if (e.target.tagName !== 'INPUT' && e.target !== del) {
+                        cb.checked = !cb.checked;
+                        cb.onchange();
+                    }
+                };
+                list.appendChild(item);
+            });
+        }
+
+        // ★ 弹窗控制
+        let tagPopupOpen = false;
+
+        function toggleTagPopup() {
+            const popup = document.getElementById('tagSelectPopup');
+            tagPopupOpen = !tagPopupOpen;
+            popup.classList.toggle('show');
+            if (tagPopupOpen) {
+                renderTagPopupList();
+                // 点击外部关闭
+                setTimeout(() => {
+                    document.addEventListener('click', closeTagPopupOutside);
+                }, 10);
+            } else {
+                document.removeEventListener('click', closeTagPopupOutside);
+            }
+        }
+
+        function closeTagPopupOutside(e) {
+            const wrap = document.querySelector('.tag-selector-wrap');
+            if (wrap && !wrap.contains(e.target)) {
+                document.getElementById('tagSelectPopup').classList.remove('show');
+                tagPopupOpen = false;
+                document.removeEventListener('click', closeTagPopupOutside);
+            }
+        }
+
+        function openTagPopupAdd() {
+            const popup = document.getElementById('tagSelectPopup');
+            if (!popup.classList.contains('show')) {
+                toggleTagPopup();
+            }
+            setTimeout(() => {
+                document.getElementById('tagPopupInput').focus();
+            }, 100);
+        }
+
+        function confirmPopupAddTag() {
+            const input = document.getElementById('tagPopupInput');
+            const tag = input.value.trim();
+            if (!tag) { alert('请输入标签名称'); return; }
+            if (selectedTags.includes(tag)) { alert('标签已存在'); return; }
+            selectedTags.push(tag);
+            input.value = '';
+            updateAllTagNames();
+            renderTagSelector();
+            renderTagPopupList();
+            showUndoToast('已添加标签: ' + tag);
+        }
+
+        // 加载事件标签到编辑器
+        function loadTagsToEditor(eventId) {
+            const ev = events.find(e => e.id === eventId);
+            selectedTags = ev && ev.tags ? [...ev.tags] : [];
+            renderTagSelector();
+        }
+
+        // ======================== 标签筛选函数 ========================
+
+        function renderTagFilter() {
+            const list = document.getElementById('tagFilterList');
+            if (!list) return;
+            updateAllTagNames();
+            list.innerHTML = '';
+            if (allTagNames.length === 0) {
+                const div = document.createElement('div');
+                div.style.color = '#666';
+                div.style.padding = '4px 0';
+                div.style.fontSize = '13px';
+                div.textContent = '暂无标签';
+                list.appendChild(div);
+                return;
+            }
+            allTagNames.forEach(tag => {
+                const item = document.createElement('div');
+                item.className = 'filter-item';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.id = 'filter_' + tag;
+                checkbox.checked = filterTags.includes(tag);
+                checkbox.onchange = function() {
+                    const idx = filterTags.indexOf(tag);
+                    if (this.checked) {
+                        if (idx === -1) filterTags.push(tag);
+                    } else {
+                        if (idx >= 0) filterTags.splice(idx, 1);
+                    }
+                    document.getElementById('filterAll').checked = filterTags.length === 0 && !filterNoTag;
+                    updateTagFilterUI();
+                    render();
+                };
+                const label = document.createElement('label');
+                label.htmlFor = 'filter_' + tag;
+                label.textContent = tag;
+                item.appendChild(checkbox);
+                item.appendChild(label);
+                list.appendChild(item);
+            });
+            // 更新无标签状态
+            document.getElementById('filterNoTag').checked = filterNoTag;
+            updateTagFilterUI();
+        }
+
+        function updateTagFilterUI() {
+            const label = document.getElementById('tagFilterLabel');
+            const badge = document.getElementById('tagFilterBadge');
+            const total = filterTags.length + (filterNoTag ? 1 : 0);
+            if (total === 0) {
+                label.textContent = '全部';
+                badge.style.display = 'none';
+            } else {
+                label.textContent = '已筛选';
+                badge.textContent = total;
+                badge.style.display = 'inline-block';
+            }
+            document.getElementById('filterAll').checked = total === 0;
+        }
+
+        function toggleTagFilter() {
+            const dropdown = document.getElementById('tagFilterDropdown');
+            dropdown.classList.toggle('show');
+            if (dropdown.classList.contains('show')) {
+                renderTagFilter();
+            }
+        }
+
+        function toggleAllTags() {
+            const checked = document.getElementById('filterAll').checked;
+            if (checked) {
+                filterTags = [];
+                filterNoTag = false;
+                document.getElementById('filterNoTag').checked = false;
+            } else {
+                // 取消全选：选中所有标签
+                filterTags = [...allTagNames];
+                filterNoTag = true;
+                document.getElementById('filterNoTag').checked = true;
+            }
+            allTagNames.forEach(tag => {
+                const cb = document.getElementById('filter_' + tag);
+                if (cb) cb.checked = filterTags.includes(tag);
+            });
+            updateTagFilterUI();
+            render();
+        }
+
+        function toggleNoTagFilter() {
+            filterNoTag = document.getElementById('filterNoTag').checked;
+            if (filterTags.length === 0 && !filterNoTag) {
+                document.getElementById('filterAll').checked = true;
+            } else {
+                document.getElementById('filterAll').checked = false;
+            }
+            updateTagFilterUI();
+            render();
+        }
+
+        function selectAllTags() {
+            filterTags = [...allTagNames];
+            filterNoTag = true;
+            document.getElementById('filterNoTag').checked = true;
+            allTagNames.forEach(tag => {
+                const cb = document.getElementById('filter_' + tag);
+                if (cb) cb.checked = true;
+            });
+            document.getElementById('filterAll').checked = false;
+            updateTagFilterUI();
+            render();
+        }
+
+        function clearAllTags() {
+            filterTags = [];
+            filterNoTag = false;
+            document.getElementById('filterNoTag').checked = false;
+            allTagNames.forEach(tag => {
+                const cb = document.getElementById('filter_' + tag);
+                if (cb) cb.checked = false;
+            });
+            document.getElementById('filterAll').checked = true;
+            updateTagFilterUI();
+            render();
+        }
+
+        function eventPassesTagFilter(event) {
+            const hasTags = event.tags && event.tags.length > 0;
+            const hasTagFilter = filterTags.length > 0;
+
+            // 1. 没有任何筛选条件：全部显示
+            if (!hasTagFilter && !filterNoTag) {
+                return true;
+            }
+
+            // 2. 只有「无标签」筛选：只显示无标签事件
+            if (!hasTagFilter && filterNoTag) {
+                return !hasTags;
+            }
+
+            // 3. 有具体标签筛选
+            if (hasTagFilter) {
+                if (hasTags) {
+                    // ★ 关键：对标签进行 trim 处理，去除首尾空格
+                    return event.tags.some(tag => {
+                        const trimmedTag = tag.trim();
+                        return filterTags.some(filter => filter.trim() === trimmedTag);
+                    });
+                } else {
+                    return filterNoTag === true;
+                }
+            }
+
+            return true;
+        }
+
+        document.addEventListener('click', function(e) {
+            const wrap = document.querySelector('.tag-filter-btn-wrap');
+            if (wrap && !wrap.contains(e.target)) {
+                document.getElementById('tagFilterDropdown').classList.remove('show');
+            }
+        });
+
+        // ======================== 分支 & 视图 ========================
+        function getAllBranches() {
+            const s = new Set();
+            events.forEach(e => { if (e.branch && e.branch.trim() !== '') s.add(e.branch); });
+            return Array.from(s).sort();
+        }
+
+        function getBranchEntry(branchName) {
+            const branchEvents = events.filter(e => e.branch === branchName);
+            if (branchEvents.length === 0) return null;
+            branchEvents.sort((a, b) => a.level - b.level);
+            return branchEvents[0];
+        }
+
+        function getFilteredEvents() {
+            let result;
+            if (currentBranch !== null) {
+                result = events.filter(e => e.branch === currentBranch);
+            } else {
+                const mainEvents = events.filter(e => !e.branch || e.branch.trim() === '');
+                const branches = getAllBranches();
+                branches.forEach(b => {
+                    const entry = getBranchEntry(b);
+                    if (entry && !mainEvents.some(e => e.id === entry.id)) mainEvents.push(entry);
+                });
+                if (showBranchEntries) {
+                    branches.forEach(b => {
+                        const branchEvents = events.filter(e => e.branch === b);
+                        const entry = getBranchEntry(b);
+                        branchEvents.forEach(e => {
+                            if (!entry || e.id !== entry.id) {
+                                if (!mainEvents.some(me => me.id === e.id)) mainEvents.push(e);
+                            }
+                        });
+                    });
+                }
+                result = mainEvents;
+            }
+            return result.filter(e => eventPassesTagFilter(e));
+        }
+
+        function toggleViewMode() {
+            if (currentBranch !== null) {
+                currentBranch = null;
+                selectedId = null;
+                currentCardEventId = null;
+                document.getElementById('info-card').style.display = 'none';
+                updateModeButton();
+                render();
+                showUndoToast('回到主时间轴');
+                return;
+            }
+            showBranchEntries = !showBranchEntries;
+            updateModeButton();
+            render();
+            showUndoToast(showBranchEntries ? '显示分支事件' : '隐藏分支事件（入口始终显示）');
+        }
+
+        function switchToBranch(branchName) {
+            if (!branchName || branchName.trim() === '') return;
+            if (currentBranch === branchName) return;
+            currentBranch = branchName;
+            selectedId = null;
+            currentCardEventId = null;
+            document.getElementById('info-card').style.display = 'none';
+            updateModeButton();
+            render();
+            showUndoToast('进入分支：' + branchName);
+        }
+
+        function updateModeButton() {
+            const label = document.getElementById('modeLabel');
+            const prefix = document.getElementById('modeLabelPrefix');
+            if (currentBranch !== null) {
+                prefix.textContent = '🔙 返回';
+                label.textContent = '主时间轴';
+                document.getElementById('modeSwitchBtn').style.background = '#e67e22';
+            } else {
+                prefix.textContent = '📂 分支事件';
+                label.textContent = showBranchEntries ? '显示' : '隐藏';
+                document.getElementById('modeSwitchBtn').style.background = showBranchEntries ? '#2ecc71' : '#e74c3c';
+            }
+        }
+
+        function updateBranchSelect() {
+            const select = document.getElementById('branchSelect');
+            const currentValue = document.getElementById('input-branch').value;
+            const branches = getAllBranches();
+            select.innerHTML = '<option value="">— 选择已有分支 —</option>';
+            branches.forEach(b => { const o = document.createElement('option');
+                o.value = b;
+                o.textContent = b;
+                select.appendChild(o); });
+            if (currentValue && branches.includes(currentValue)) select.value = currentValue;
+        }
+
+        // ======================== 设置存储 ========================
+        const DEFAULT_SETTINGS_KEY = 'timeline_default_settings';
+        const defaultSettings = { textSize: 13, heightScale: 100, level: 2, color: '#ff6b6b', opacity: 80 };
+
+        function loadDefaultSettings() {
+            const saved = localStorage.getItem(DEFAULT_SETTINGS_KEY);
+            if (saved) try { return { ...defaultSettings, ...JSON.parse(saved) }; } catch (e) {}
+            return { ...defaultSettings };
+        }
+
+        function saveDefaultSettings() {
+            const s = {
+                textSize: parseInt(document.getElementById('input-text-size').value) || 13,
+                heightScale: parseInt(document.getElementById('input-height-scale').value) || 100,
+                level: parseInt(document.getElementById('input-level').value) || 2,
+                color: document.getElementById('input-color').value,
+                opacity: parseInt(document.getElementById('input-opacity').value) || 80
+            };
+            localStorage.setItem(DEFAULT_SETTINGS_KEY, JSON.stringify(s));
+        }
+
+        function applyDefaultSettings() {
+            const s = loadDefaultSettings();
+            document.getElementById('input-text-size').value = s.textSize;
+            document.getElementById('input-height-scale').value = s.heightScale;
+            document.getElementById('input-height-scale-num').value = s.heightScale;
+            document.getElementById('input-opacity').value = s.opacity;
+            document.getElementById('input-opacity-num').value = s.opacity;
+            document.getElementById('input-color').value = s.color;
+            setTimeout(() => {
+                const sel = document.getElementById('input-level');
+                if (sel && sel.options.length > 0) {
+                    let exists = false;
+                    for (let i = 0; i < sel.options.length; i++) {
+                        if (parseInt(sel.options[i].value) === s.level) { exists = true; break; }
+                    }
+                    if (exists) sel.value = s.level;
+                    else sel.value = 2;
+                }
+            }, 50);
+        }
+
+        function setupRangeInput(rangeId, numId) {
+            const range = document.getElementById(rangeId),
+                num = document.getElementById(numId);
+            if (range && num) {
+                range.addEventListener('input', function() { num.value = this.value; });
+                num.addEventListener('input', function() {
+                    let val = parseInt(this.value);
+                    if (isNaN(val)) return;
+                    const min = parseInt(this.min) || 0,
+                        max = parseInt(this.max) || 100;
+                    val = Math.max(min, Math.min(max, val));
+                    range.value = val;
+                });
+                num.addEventListener('blur', function() {
+                    let val = parseInt(this.value);
+                    if (isNaN(val)) val = parseInt(this.min) || 0;
+                    const min = parseInt(this.min) || 0,
+                        max = parseInt(this.max) || 100;
+                    val = Math.max(min, Math.min(max, val));
+                    this.value = val;
+                    range.value = val;
+                });
+            }
+        }
+
+        if (typeof marked !== 'undefined') {
+            marked.setOptions({ breaks: true, gfm: true, headerIds: false, mangle: false });
+        }
+
+        function renderMarkdown(text) {
+            if (!text || text.trim() === '') return '暂无说明';
+            try {
+                let processed = text.replace(/!!(.*?)!!/g, '<span class="highlight-key">$1</span>');
+                if (typeof marked !== 'undefined') return marked.parse(processed);
+                return processed.replace(/\n/g, '<br>');
+            } catch (e) { return text.replace(/\n/g, '<br>'); }
+        }
+
+        // ======================== 工具栏 ========================
+        function insertHighlight() {
+            const ta = document.getElementById('input-desc');
+            ta.focus();
+            setTimeout(() => {
+                const start = ta.selectionStart,
+                    end = ta.selectionEnd,
+                    selected = ta.value.substring(start, end);
+                let newText, pos;
+                if (selected) { newText = `!!${selected}!!`;
+                    pos = start + newText.length; } else { newText = '!!重点文字!!';
+                    pos = start + 2; }
+                ta.value = ta.value.substring(0, start) + newText + ta.value.substring(end);
+                ta.focus();
+                ta.setSelectionRange(pos, pos);
+                ta.dispatchEvent(new Event('input'));
+            }, 10);
+        }
+
+        function copyCode(btn) {
+            const codeEl = btn.closest('.example').querySelector('.example-code');
+            let text = codeEl.innerText.replace(/\n/g, '\n');
+            navigator.clipboard.writeText(text).then(() => { showCopyToast(); }).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showCopyToast();
+            });
+        }
+
+        function showCopyToast() {
+            const t = document.getElementById('copyToast');
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 1500);
+        }
+
+        function showMarkdownHelp() { document.getElementById('markdownHelpOverlay').style.display = 'flex'; }
+
+        function closeMarkdownHelp() { document.getElementById('markdownHelpOverlay').style.display = 'none'; }
+        document.getElementById('markdownHelpOverlay').addEventListener('click', function(e) { if (e.target === this)
+            closeMarkdownHelp(); });
+
+        // ======================== 层级可见性 ========================
+        let hiddenLevels = new Set();
+        const HIDDEN_STORAGE_KEY = 'timeline_hidden_levels';
+        const RULER_STORAGE_KEY = 'timeline_ruler_enabled';
+
+        function loadHiddenLevels() {
+            const saved = localStorage.getItem(HIDDEN_STORAGE_KEY);
+            if (saved) try { const arr = JSON.parse(saved);
+                hiddenLevels = new Set(arr);
+                hiddenLevels.delete(2); } catch (e) {}
+        }
+
+        function loadRulerSetting() {
+            const saved = localStorage.getItem(RULER_STORAGE_KEY);
+            rulerEnabled = saved !== null ? saved === 'true' : true;
+        }
+
+        function saveHiddenLevels() { localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify([...hiddenLevels])); }
+
+        function saveRulerSetting() { localStorage.setItem(RULER_STORAGE_KEY, rulerEnabled); }
+
+        function toggleLevelVisible(level) {
+            if (level === 2) return;
+            hiddenLevels.has(level) ? hiddenLevels.delete(level) : hiddenLevels.add(level);
+            saveHiddenLevels();
+            render();
+        }
+
+        function resetAllVisible() { hiddenLevels.clear();
+            saveHiddenLevels();
+            render(); }
+
+        function getAllLevels() {
+            let levelsSet = new Set();
+            for (let i = 1; i <= 5; i++) levelsSet.add(i);
+            events.forEach(e => { if (e.level) levelsSet.add(e.level); });
+            return Array.from(levelsSet).sort((a, b) => a - b);
+        }
+
+        function getLevelName(level) {
+            const names = { 1: '刻度', 2: '朝代', 3: '帝王', 4: '人物', 5: '事件' };
+            return names[level] || `自定义${level}`;
+        }
+
+        function getVisibleLevels() { const all = getAllLevels(); return all.filter(l => !hiddenLevels.has(l)); }
+
+        function toggleRuler() { rulerEnabled = !rulerEnabled;
+            saveRulerSetting();
+            render(); }
+
+        // ======================== 音乐 ========================
+        function toggleMusic() {
+            musicEnabled = !musicEnabled;
+            if (!musicEnabled) stopMusic();
+        }
+
+        function playMusic(event) {
+            if (!musicEnabled || !event || !event.music) return;
+            if (currentPlayingEventId === event.id && currentAudio) return;
+            stopMusic();
+            try {
+                currentAudio = new Audio(event.music);
+                currentAudio.loop = true;
+                currentPlayingEventId = event.id;
+                currentAudio.play().catch(() => {});
+            } catch (e) {}
+        }
+
+        function stopMusic() { if (currentAudio) { currentAudio.pause();
+                currentAudio = null;
+                currentPlayingEventId = null; } }
+
+        // ======================== 设置面板 ========================
+        function toggleSettings() {
+            const overlay = document.getElementById('settings-overlay');
+            if (overlay.classList.contains('show')) {
+                closeSettings();
+            } else {
+                openSettings();
+            }
+        }
+
+        function openSettings() {
+            document.getElementById('settings-overlay').classList.add('show');
+            document.getElementById('setBgColor').value = settings.bgColor;
+            document.getElementById('setBgColorVal').textContent = settings.bgColor;
+            document.getElementById('setRuler').checked = settings.ruler;
+            document.getElementById('setMusic').checked = settings.music;
+            document.getElementById('setFontSize').value = settings.fontSize;
+            document.getElementById('setFontSizeNum').value = settings.fontSize;
+            document.getElementById('setMainColor').value = settings.mainColor;
+            document.getElementById('setMainColorVal').textContent = settings.mainColor;
+            document.getElementById('setMainWidth').value = settings.mainWidth;
+            document.getElementById('setMainWidthNum').value = settings.mainWidth;
+            document.getElementById('setRulerColor').value = settings.rulerColor;
+            document.getElementById('setRulerColorVal').textContent = settings.rulerColor;
+            document.getElementById('setTickSize').value = settings.tickSize;
+            document.getElementById('setTickSizeNum').value = settings.tickSize;
+            document.getElementById('setDashColor').value = settings.dashColor;
+            document.getElementById('setDashColorVal').textContent = settings.dashColor;
+            document.getElementById('setDashStyle').value = settings.dashStyle;
+            document.getElementById('setCornerRadius').value = settings.cornerRadius;
+            document.getElementById('setCornerRadiusNum').value = settings.cornerRadius;
+            document.getElementById('setViewStart').value = viewStartYear;
+            document.getElementById('setViewEnd').value = viewEndYear;
+            buildSettingsLevelList();
+        }
+
+        function closeSettings() {
+            document.getElementById('settings-overlay').classList.remove('show');
+            document.getElementById('settingsLevelList').classList.remove('show');
+        }
+
+        function toggleSettingsLevelList() {
+            const list = document.getElementById('settingsLevelList');
+            list.classList.toggle('show');
+        }
+
+        function buildSettingsLevelList() {
+            const list = document.getElementById('settingsLevelList');
+            if (!list) return;
+            const levels = getAllLevels();
+            list.innerHTML = '';
+            levels.forEach(level => {
+                const isHidden = hiddenLevels.has(level);
+                const disabled = (level === 2);
+                const item = document.createElement('div');
+                item.className = 'level-item';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = !isHidden;
+                checkbox.disabled = disabled;
+                if (!disabled) {
+                    checkbox.addEventListener('change', (e) => {
+                        e.stopPropagation();
+                        toggleLevelVisible(level);
+                        buildSettingsLevelList();
+                    });
+                }
+                const label = document.createElement('label');
+                label.textContent = `${level} - ${getLevelName(level)}`;
+                if (disabled) label.className = 'disabled';
+                item.appendChild(checkbox);
+                item.appendChild(label);
+                if (!disabled) {
+                    item.style.cursor = 'pointer';
+                    item.addEventListener('click', (e) => {
+                        if (e.target !== checkbox) {
+                            checkbox.checked = !checkbox.checked;
+                            toggleLevelVisible(level);
+                            buildSettingsLevelList();
+                        }
+                    });
+                }
+                list.appendChild(item);
+            });
+        }
+
+        function resetAllLevels() {
+            hiddenLevels.clear();
+            saveHiddenLevels();
+            buildSettingsLevelList();
+            render();
+            showUndoToast('全部层级已显示');
+        }
+
+        function syncNum(rangeId, numId) {
+            const range = document.getElementById(rangeId);
+            const num = document.getElementById(numId);
+            if (range && num) num.value = range.value;
+        }
+
+        function syncRange(rangeId, numId) {
+            const range = document.getElementById(rangeId);
+            const num = document.getElementById(numId);
+            if (range && num) range.value = num.value;
+        }
+
+        function applySetting(key) {
+            switch (key) {
+                case 'bgColor':
+                    settings.bgColor = document.getElementById('setBgColor').value;
+                    document.getElementById('setBgColorVal').textContent = settings.bgColor;
+                    bgColor = settings.bgColor;
+                    container.style.background = settings.bgColor;
+                    render();
+                    break;
+                case 'ruler':
+                    settings.ruler = document.getElementById('setRuler').checked;
+                    rulerEnabled = settings.ruler;
+                    render();
+                    break;
+                case 'music':
+                    settings.music = document.getElementById('setMusic').checked;
+                    musicEnabled = settings.music;
+                    if (!musicEnabled) stopMusic();
+                    break;
+                case 'fontSize':
+                    settings.fontSize = parseInt(document.getElementById('setFontSize').value) || 13;
+                    fontSize = settings.fontSize;
+                    render();
+                    break;
+                case 'mainColor':
+                    settings.mainColor = document.getElementById('setMainColor').value;
+                    document.getElementById('setMainColorVal').textContent = settings.mainColor;
+                    render();
+                    break;
+                case 'mainWidth':
+                    settings.mainWidth = parseInt(document.getElementById('setMainWidth').value) || 6;
+                    render();
+                    break;
+                case 'rulerColor':
+                    settings.rulerColor = document.getElementById('setRulerColor').value;
+                    document.getElementById('setRulerColorVal').textContent = settings.rulerColor;
+                    render();
+                    break;
+                case 'tickSize':
+                    settings.tickSize = parseInt(document.getElementById('setTickSize').value) || 24;
+                    render();
+                    break;
+                case 'dashColor':
+                    settings.dashColor = document.getElementById('setDashColor').value;
+                    document.getElementById('setDashColorVal').textContent = settings.dashColor;
+                    render();
+                    break;
+                case 'dashStyle':
+                    settings.dashStyle = document.getElementById('setDashStyle').value;
+                    render();
+                    break;
+                case 'cornerRadius':
+                    settings.cornerRadius = parseInt(document.getElementById('setCornerRadius').value) || 0;
+                    render();
+                    break;
+            }
+            localStorage.setItem('timeline_settings', JSON.stringify(settings));
+        }
+
+        function applyViewRange() {
+            const start = parseInt(document.getElementById('setViewStart').value);
+            const end = parseInt(document.getElementById('setViewEnd').value);
+            if (!isNaN(start) && !isNaN(end) && start < end) {
+                viewStartYear = start;
+                viewEndYear = end;
+                settings.viewStart = start;
+                settings.viewEnd = end;
+                localStorage.setItem('timeline_settings', JSON.stringify(settings));
+                render();
+                showUndoToast('视图范围已更新');
+            } else {
+                alert('请输入有效的年份范围（起始 < 结束）');
+            }
+        }
+
+        function loadSettings() {
+            const saved = localStorage.getItem('timeline_settings');
+            if (saved) {
+                try {
+                    const s = JSON.parse(saved);
+                    settings = { ...settings, ...s };
+                    bgColor = settings.bgColor;
+                    container.style.background = bgColor;
+                    rulerEnabled = settings.ruler;
+                    musicEnabled = settings.music;
+                    fontSize = settings.fontSize;
+                    viewStartYear = settings.viewStart || -500;
+                    viewEndYear = settings.viewEnd || 500;
+                    if (!musicEnabled) stopMusic();
+                } catch (e) {}
+            }
+        }
+
+        function resetAllSettings() {
+            if (!confirm('确定恢复所有设置为默认值吗？')) return;
+            settings = {
+                bgColor: '#1a1a1a',
+                ruler: true,
+                music: false,
+                fontSize: 13,
+                mainColor: '#f1c40f',
+                mainWidth: 6,
+                rulerColor: '#555555',
+                tickSize: 24,
+                dashColor: '#f1c40f',
+                dashStyle: '8, 6',
+                cornerRadius: 0,
+                viewStart: -500,
+                viewEnd: 500
+            };
+            bgColor = settings.bgColor;
+            container.style.background = bgColor;
+            rulerEnabled = settings.ruler;
+            musicEnabled = settings.music;
+            fontSize = settings.fontSize;
+            viewStartYear = settings.viewStart;
+            viewEndYear = settings.viewEnd;
+            if (!musicEnabled) stopMusic();
+            localStorage.setItem('timeline_settings', JSON.stringify(settings));
+            openSettings();
+            render();
+            showUndoToast('已恢复默认设置');
+        }
+
+        // ======================== 撤销 ========================
+        const MAX_UNDO = 20;
+        let undoStack = [];
+        let currentUndoIndex = -1;
+
+        function pushUndo(action) {
+            if (currentUndoIndex < undoStack.length - 1) undoStack = undoStack.slice(0, currentUndoIndex + 1);
+            const state = { events: JSON.parse(JSON.stringify(events)), nextId: nextId, maxLevel: maxLevel, action: action };
+            undoStack.push(state);
+            if (undoStack.length > MAX_UNDO) undoStack.shift();
+            currentUndoIndex = undoStack.length - 1;
+        }
+
+        function undo() {
+            if (currentUndoIndex <= 0) { showUndoToast('没有更多操作可撤销'); return; }
+            currentUndoIndex--;
+            const state = undoStack[currentUndoIndex];
+            events = state.events;
+            nextId = state.nextId;
+            maxLevel = state.maxLevel;
+            selectedId = null;
+            currentCardEventId = null;
+            document.getElementById('info-card').style.display = 'none';
+            updateAllTagNames();
+            render();
+            showUndoToast('已撤销: ' + state.action);
+        }
+
+        function showUndoToast(message) {
+            const toast = document.getElementById('undo-toast');
+            document.getElementById('undo-action').textContent = message;
+            toast.style.display = 'block';
+            clearTimeout(toast._hideTimer);
+            toast._hideTimer = setTimeout(() => { toast.style.display = 'none'; }, 2000);
+        }
+        document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault();
+                undo(); } });
+
+        // ======================== 颜色辅助 ========================
+        function hexToRgb(hex) {
+            const r = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return r ? { r: parseInt(r[1], 16), g: parseInt(r[2], 16), b: parseInt(r[3], 16) } : { r: 255, g: 0, b: 0 };
+        }
+
+        function getGradientColor(baseColor, ratio) {
+            const rgb = hexToRgb(baseColor);
+            const minVal = 40;
+            const r = Math.round(rgb.r * (1 - ratio * 0.6) + ratio * minVal);
+            const g = Math.round(rgb.g * (1 - ratio * 0.6) + ratio * minVal);
+            const b = Math.round(rgb.b * (1 - ratio * 0.6) + ratio * minVal);
+            return '#' + [r, g, b].map(c => { const h = c.toString(16); return h.length === 1 ? '0' + h : h; }).join('');
+        }
+
+        function assignGradientColors(eventsList) {
+            const groups = {};
+            eventsList.forEach(e => { if (!groups[e.level]) groups[e.level] = [];
+                groups[e.level].push(e); });
+            for (let level in groups) {
+                const items = groups[level];
+                items.sort((a, b) => a.start - b.start);
+                const count = items.length;
+                if (count === 0) continue;
+                if (count === 1) { items[0].color = items[0].baseColor || '#888'; continue; }
+                for (let i = 0; i < count; i++) {
+                    const ratio = count > 1 ? i / (count - 1) : 0.5;
+                    const base = items[i].baseColor || items[0].baseColor || '#888';
+                    items[i].color = getGradientColor(base, ratio);
+                }
+            }
+            return eventsList;
+        }
+
+        function renumberLevels() {
+            const existing = [...new Set(events.map(e => e.level))].sort((a, b) => a - b);
+            if (existing.length === 0) return;
+            let isContinuous = true;
+            for (let i = 0; i < existing.length; i++) { if (existing[i] !== i + 1) { isContinuous = false; break; } }
+            if (isContinuous) return;
+            const map = {};
+            let newL = 1;
+            for (let i = 0; i < existing.length; i++) { map[existing[i]] = newL; newL++; }
+            events.forEach(e => { if (map[e.level] !== undefined) e.level = map[e.level]; });
+            maxLevel = Math.max(...existing.map(l => map[l]), 0);
+        }
+
+        function performDragOverlap(eventId, targetLevel) {
+            const event = events.find(e => e.id === eventId);
+            if (!event || event.level === targetLevel) return;
+            let currentMax = 0;
+            events.forEach(e => { if (e.level > currentMax) currentMax = e.level; });
+            if (targetLevel > currentMax + 1) {
+                for (let l = currentMax + 1; l < targetLevel; l++) {
+                    events.push({ id: nextId++, title: '\u200B', textSize: 13, heightScale: 100, opacity: 80, start: 0,
+                        end: 0, desc: '', img: '', link: '', level: l, baseColor: '#444444', bgImg: '', bgOpacity: 30,
+                        music: '', branch: '', color: '#444444', _placeholder: true, tags: [] });
+                }
+                events.push({ id: nextId++, title: '\u200B', textSize: 13, heightScale: 100, opacity: 80, start: 0,
+                    end: 0, desc: '', img: '', link: '', level: targetLevel, baseColor: '#444444', bgImg: '',
+                    bgOpacity: 30, music: '', branch: '', color: '#444444', _placeholder: true, tags: [] });
+            } else if (targetLevel > currentMax) {
+                events.push({ id: nextId++, title: '\u200B', textSize: 13, heightScale: 100, opacity: 80, start: 0,
+                    end: 0, desc: '', img: '', link: '', level: targetLevel, baseColor: '#444444', bgImg: '',
+                    bgOpacity: 30, music: '', branch: '', color: '#444444', _placeholder: true, tags: [] });
+            }
+            let max = 0;
+            events.forEach(e => { if (e.level > max) max = e.level; });
+            maxLevel = max;
+            pushUndo('拖拽重叠到层级 ' + targetLevel);
+            event.level = targetLevel;
+            renumberLevels();
+            render();
+            showUndoToast('已重叠到层级 ' + targetLevel);
+        }
+
+        // ======================== 渲染引擎 ========================
+        function resizeCanvas() {
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            render();
+        }
+
+        function render() {
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, w, h);
+
+            const totalYears = viewEndYear - viewStartYear;
+            if (totalYears <= 0) return;
+
+            function yearToX(year) {
+                return ((year - viewStartYear) / totalYears) * w;
+            }
+
+            const viewEvents = getFilteredEvents();
+
+            // 背景图 (层级2)
+            if (!hiddenLevels.has(2)) {
+                const level2Events = viewEvents.filter(e => e.level === 2 && e.bgImg);
+                level2Events.forEach(item => {
+                    const x1 = yearToX(item.start);
+                    const x2 = yearToX(item.end);
+                    const width = x2 - x1;
+                    if (width > 10 && item.bgImg) {
+                        const imgObj = new Image();
+                        imgObj.src = item.bgImg;
+                        if (imgObj.complete && imgObj.naturalWidth > 0) {
+                            const isHighlighted = (hoveredId === item.id) || (touchedId === item.id);
+                            let baseOpacity = (item.bgOpacity || 30) / 100;
+                            let opacity = baseOpacity;
+                            if (isHighlighted) {
+                                opacity = Math.min(baseOpacity + 0.2, 0.6);
+                            }
+                            ctx.globalAlpha = opacity;
+                            const imgW = imgObj.naturalWidth;
+                            const imgH = imgObj.naturalHeight;
+                            const maskW = width;
+                            const maskH = h;
+                            let drawWidth, drawHeight, drawX, drawY;
+                            const ratio = maskH / imgH;
+                            drawWidth = imgW * ratio;
+                            drawHeight = maskH;
+                            drawX = x1 + (maskW - drawWidth) / 2;
+                            drawY = 0;
+                            if (drawWidth < maskW) {
+                                const ratio2 = maskW / imgW;
+                                drawWidth = maskW;
+                                drawHeight = imgH * ratio2;
+                                drawX = x1;
+                                drawY = (maskH - drawHeight) / 2;
+                            }
+                            ctx.save();
+                            ctx.beginPath();
+                            ctx.rect(x1, 0, width, h);
+                            ctx.clip();
+                            ctx.drawImage(imgObj, drawX, drawY, drawWidth, drawHeight);
+                            ctx.restore();
+                            ctx.globalAlpha = 1;
+                        } else {
+                            imgObj.onload = function() { render(); };
+                        }
+                    }
+                });
+            }
+
+            const levelHeightBase = 30;
+            const verticalGap = 4;
+            const timelineTopRatio = 0.333;
+            const centerY = h * timelineTopRatio;
+            const layerScrollOffset = clipOffset;
+            const mainAxisGap = 2;
+
+            const coloredEvents = assignGradientColors([...viewEvents]);
+
+            const levelSet = new Set();
+            coloredEvents.forEach(e => { if (e.level) levelSet.add(e.level); });
+            const visibleLevels = Array.from(levelSet).filter(l => !hiddenLevels.has(l)).sort((a, b) => a - b);
+
+            const levelTopY = {};
+            let currentTopY = centerY + mainAxisGap;
+            for (let i = 0; i < visibleLevels.length; i++) {
+                const l = visibleLevels[i];
+                if (l < 4) {
+                    levelTopY[l] = currentTopY;
+                } else {
+                    levelTopY[l] = currentTopY + layerScrollOffset;
+                }
+                let maxBottom = currentTopY;
+                const items = coloredEvents.filter(e => e.level === l);
+                items.forEach(item => {
+                    const scale = (item.heightScale || 100) / 100;
+                    const drawHeight = Math.max(levelHeightBase * scale, 2);
+                    const bottom = currentTopY + drawHeight;
+                    if (bottom > maxBottom) maxBottom = bottom;
+                });
+                currentTopY = maxBottom + verticalGap;
+            }
+
+            let clipBottomY = h;
+            if (levelTopY[3] !== undefined) {
+                const level3Items = coloredEvents.filter(e => e.level === 3);
+                let level3Bottom = levelTopY[3];
+                if (level3Items.length > 0) {
+                    let maxH = levelHeightBase;
+                    level3Items.forEach(item => {
+                        const scale = (item.heightScale || 100) / 100;
+                        const hVal = levelHeightBase * scale;
+                        if (hVal > maxH) maxH = hVal;
+                    });
+                    level3Bottom += maxH;
+                } else {
+                    level3Bottom += levelHeightBase;
+                }
+                clipBottomY = level3Bottom;
+            } else {
+                let boundaryLevel = 2;
+                if (levelTopY[boundaryLevel] !== undefined) {
+                    const items = coloredEvents.filter(e => e.level === boundaryLevel);
+                    let bottom = levelTopY[boundaryLevel];
+                    let maxH = levelHeightBase;
+                    items.forEach(item => {
+                        const scale = (item.heightScale || 100) / 100;
+                        const hVal = levelHeightBase * scale;
+                        if (hVal > maxH) maxH = hVal;
+                    });
+                    bottom += maxH;
+                    clipBottomY = bottom;
+                }
+            }
+            clipBottomY = Math.max(20, Math.min(h + 100, clipBottomY));
+
+            clipMax = 0;
+            if (levelTopY[3] !== undefined && levelTopY[4] !== undefined) {
+                const level3Bottom = levelTopY[3] + levelHeightBase;
+                const level4Top = levelTopY[4];
+                clipMax = Math.max(0, level3Bottom - level4Top + 10);
+            }
+
+            const actualClipOffset = Math.min(clipOffset, clipMax);
+
+            if (visibleLevels.length === 0) {
+                ctx.beginPath();
+                ctx.moveTo(0, centerY);
+                ctx.lineTo(w, centerY);
+                ctx.strokeStyle = settings.mainColor;
+                ctx.lineWidth = settings.mainWidth;
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.fillRect(0, centerY - 4, w, 8);
+
+                if (rulerEnabled && rulerMouseX >= 0 && rulerMouseX <= w) {
+                    ctx.beginPath();
+                    ctx.moveTo(rulerMouseX, 0);
+                    ctx.lineTo(rulerMouseX, h);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+                    ctx.setLineDash([5, 5]);
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                if (currentBranch !== null) {
+                    ctx.fillStyle = '#666';
+                    ctx.font = '18px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('「' + currentBranch + '」分支暂无事件', w / 2, h / 2 + 30);
+                } else if (viewEvents.length === 0) {
+                    ctx.fillStyle = '#666';
+                    ctx.font = '20px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('点击 ➕ 开始创建', w / 2, h / 2);
+                }
+
+                document.getElementById('loading').style.display = 'none';
+                return;
+            }
+
+            const textItems = [];
+
+            for (let i = 0; i < visibleLevels.length; i++) {
+                const l = visibleLevels[i];
+                const topY = levelTopY[l];
+                const items = coloredEvents.filter(e => e.level === l);
+
+                items.forEach(item => {
+                    const isDraggingItem = (dragData && dragData.eventId === item.id && isDraggingEvent);
+
+                    const scale = (item.heightScale || 100) / 100;
+                    const drawHeight = Math.max(levelHeightBase * scale, 2);
+
+                    const finalY = isDraggingItem ? dragData.currentY : topY;
+
+                    const x1 = yearToX(item.start);
+                    const endYear = (item.start === item.end) ? item.start + 1 : item.end;
+                    const x2 = yearToX(endYear);
+                    const width = x2 - x1;
+
+                    if (item._placeholder && !isDraggingItem) {
+                        return;
+                    }
+
+                    if (l >= 4) {
+                        const visibleTop = Math.max(finalY, clipBottomY);
+                        if (visibleTop >= finalY + drawHeight) {
+                            return;
+                        }
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.rect(0, clipBottomY, canvas.width, canvas.height - clipBottomY);
+                        ctx.clip();
+                    }
+
+                    const isHighlighted = (hoveredId === item.id) || (touchedId === item.id) || (dragData && dragData
+                        .eventId === item.id && isDraggingEvent);
+                    const opacity = (item.opacity || 80) / 100;
+
+                    const radius = settings.cornerRadius;
+                    ctx.globalAlpha = opacity;
+                    ctx.fillStyle = item.color || '#888';
+                    if (radius > 0) {
+                        ctx.beginPath();
+                        ctx.moveTo(x1 + radius, finalY);
+                        ctx.lineTo(x1 + width - radius, finalY);
+                        ctx.quadraticCurveTo(x1 + width, finalY, x1 + width, finalY + radius);
+                        ctx.lineTo(x1 + width, finalY + drawHeight - radius);
+                        ctx.quadraticCurveTo(x1 + width, finalY + drawHeight, x1 + width - radius, finalY + drawHeight);
+                        ctx.lineTo(x1 + radius, finalY + drawHeight);
+                        ctx.quadraticCurveTo(x1, finalY + drawHeight, x1, finalY + drawHeight - radius);
+                        ctx.lineTo(x1, finalY + radius);
+                        ctx.quadraticCurveTo(x1, finalY, x1 + radius, finalY);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else {
+                        ctx.fillRect(x1, finalY, width, drawHeight);
+                    }
+                    ctx.globalAlpha = 1;
+
+                    if (isHighlighted) {
+                        ctx.shadowColor = 'rgba(255,255,255,0.8)';
+                        ctx.shadowBlur = 20;
+                        ctx.save();
+                        const gradient = ctx.createRadialGradient(x1 + width / 2, finalY + drawHeight / 2, 0, x1 + width / 2,
+                            finalY + drawHeight / 2, Math.max(width, drawHeight) / 1.5);
+                        gradient.addColorStop(0, 'rgba(255,255,255,0.4)');
+                        gradient.addColorStop(0.5, 'rgba(255,255,255,0.1)');
+                        gradient.addColorStop(1, 'rgba(255,255,255,0)');
+                        ctx.fillStyle = gradient;
+                        ctx.globalAlpha = 1;
+                        if (radius > 0) {
+                            ctx.beginPath();
+                            ctx.moveTo(x1 + radius, finalY);
+                            ctx.lineTo(x1 + width - radius, finalY);
+                            ctx.quadraticCurveTo(x1 + width, finalY, x1 + width, finalY + radius);
+                            ctx.lineTo(x1 + width, finalY + drawHeight - radius);
+                            ctx.quadraticCurveTo(x1 + width, finalY + drawHeight, x1 + width - radius, finalY + drawHeight);
+                            ctx.lineTo(x1 + radius, finalY + drawHeight);
+                            ctx.quadraticCurveTo(x1, finalY + drawHeight, x1, finalY + drawHeight - radius);
+                            ctx.lineTo(x1, finalY + radius);
+                            ctx.quadraticCurveTo(x1, finalY, x1 + radius, finalY);
+                            ctx.closePath();
+                            ctx.fill();
+                        } else {
+                            ctx.fillRect(x1, finalY, width, drawHeight);
+                        }
+                        ctx.restore();
+                        ctx.shadowBlur = 0;
+                    } else {
+                        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                        ctx.shadowBlur = 5;
+                        ctx.shadowBlur = 0;
+                    }
+
+                    if (selectedId === item.id && !dragData) {
+                        ctx.strokeStyle = '#fff';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(x1, finalY, width, drawHeight);
+                    }
+
+                    if (dragData && dragData.eventId === item.id && isDraggingEvent) {
+                        const dashColor = settings.dashColor;
+                        const dashStyle = settings.dashStyle.split(',').map(s => parseInt(s.trim())) || [8, 6];
+                        ctx.shadowColor = 'rgba(255,215,0,0.3)';
+                        ctx.shadowBlur = 10;
+                        ctx.strokeStyle = dashColor;
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash(dashStyle);
+
+                        const targetLevel = dragData.targetLevel;
+                        let dashY = finalY;
+                        if (targetLevel !== undefined && levelTopY[targetLevel] !== undefined) {
+                            dashY = levelTopY[targetLevel];
+                        }
+
+                        ctx.beginPath();
+                        ctx.moveTo(0, dashY);
+                        ctx.lineTo(canvas.width, dashY);
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.moveTo(0, dashY + drawHeight);
+                        ctx.lineTo(canvas.width, dashY + drawHeight);
+                        ctx.stroke();
+
+                        ctx.setLineDash([]);
+                        ctx.shadowBlur = 0;
+                    }
+
+                    const entry = getBranchEntry(item.branch);
+                    if (entry && entry.id === item.id && item.branch && item.branch.trim() !== '') {
+                        ctx.fillStyle = 'rgba(255, 215, 0, 0.8)';
+                        ctx.font = '12px sans-serif';
+                        ctx.textAlign = 'right';
+                        ctx.textBaseline = 'top';
+                        ctx.fillText('🏛️ 入口', x2 - 4, finalY + 2);
+                    }
+
+                    if (!item._placeholder && item.title && item.title !== '\u200B') {
+                        textItems.push({
+                            x1: x1,
+                            x2: x2,
+                            width: width,
+                            y: finalY,
+                            height: drawHeight,
+                            title: item.title,
+                            textSize: item.textSize || fontSize,
+                            eventId: item.id
+                        });
+                    }
+
+                    if (l >= 4) {
+                        ctx.restore();
+                    }
+                });
+            }
+
+            // 绘制文字（1-3层正常）
+            textItems.forEach(item => {
+                const { x1, x2, width, y, height, title, textSize } = item;
+                let isLowLevel = false;
+                for (let lv = 1; lv <= 3; lv++) {
+                    if (levelTopY[lv] !== undefined && Math.abs(y - levelTopY[lv]) < 5) {
+                        isLowLevel = true;
+                        break;
+                    }
+                }
+                if (!isLowLevel) return;
+
+                if (width > 30) {
+                    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+                    ctx.shadowBlur = 6;
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold ' + textSize + 'px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(title, x1 + width / 2, y + height / 2);
+                    ctx.shadowBlur = 0;
+                } else if (width > 15) {
+                    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+                    ctx.shadowBlur = 6;
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold ' + textSize + 'px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(title.substring(0, 1), x1 + width / 2, y + height / 2);
+                    ctx.shadowBlur = 0;
+                }
+            });
+
+            // 绘制文字（4层及以上裁剪）
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, clipBottomY, canvas.width, canvas.height - clipBottomY);
+            ctx.clip();
+
+            textItems.forEach(item => {
+                const { x1, x2, width, y, height, title, textSize } = item;
+                let isHighLevel = true;
+                for (let lv = 1; lv <= 3; lv++) {
+                    if (levelTopY[lv] !== undefined && Math.abs(y - levelTopY[lv]) < 5) {
+                        isHighLevel = false;
+                        break;
+                    }
+                }
+                if (!isHighLevel) return;
+
+                if (y + height < clipBottomY) return;
+
+                if (width > 30) {
+                    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+                    ctx.shadowBlur = 6;
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold ' + textSize + 'px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(title, x1 + width / 2, y + height / 2);
+                    ctx.shadowBlur = 0;
+                } else if (width > 15) {
+                    ctx.shadowColor = 'rgba(0,0,0,0.9)';
+                    ctx.shadowBlur = 6;
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold ' + textSize + 'px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(title.substring(0, 1), x1 + width / 2, y + height / 2);
+                    ctx.shadowBlur = 0;
+                }
+            });
+
+            ctx.restore();
+
+            ctx.shadowBlur = 0;
+            ctx.beginPath();
+            ctx.moveTo(0, centerY);
+            ctx.lineTo(w, centerY);
+            ctx.strokeStyle = settings.mainColor;
+            ctx.lineWidth = settings.mainWidth;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.fillRect(0, centerY - 4, w, 8);
+
+            const step = calcStep(totalYears);
+            const startDecade = Math.floor(viewStartYear / step) * step;
+            for (let year = startDecade; year <= viewEndYear; year += step) {
+                const x = yearToX(year);
+                if (x < -20 || x > w + 20) continue;
+                ctx.beginPath();
+                ctx.moveTo(x, centerY - 15);
+                ctx.lineTo(x, centerY + 15);
+                ctx.strokeStyle = settings.rulerColor;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.fillStyle = '#aaa';
+                ctx.font = settings.tickSize + 'px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                const yearDisplay = year < 0 ? '前' + Math.abs(year) : '公元' + year;
+                ctx.fillText(yearDisplay, x, centerY - 20);
+            }
+
+            if (rulerEnabled && rulerMouseX >= 0 && rulerMouseX <= w) {
+                ctx.beginPath();
+                ctx.moveTo(rulerMouseX, 0);
+                ctx.lineTo(rulerMouseX, h);
+                ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.setLineDash([]);
+                const yearAtCursor = viewStartYear + (rulerMouseX / w) * totalYears;
+                const yearDisplay = yearAtCursor < 0 ? '前' + Math.abs(Math.round(yearAtCursor)) : '公元' + Math.round(
+                yearAtCursor);
+                ctx.font = '16px sans-serif';
+                ctx.fillStyle = '#f1c40f';
+                ctx.shadowBlur = 0;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText(yearDisplay, rulerMouseX, centerY - 8);
+            }
+
+            const hint = document.getElementById('slide-hint');
+            if (clipOffset < -50) {
+                hint.textContent = '⬆ 已隐藏第4层及以下';
+                hint.classList.remove('hidden');
+            } else if (clipOffset > 50) {
+                hint.textContent = '⬇ 已显示第4层及以下';
+                hint.classList.remove('hidden');
+            } else {
+                hint.textContent = '⬆ 上滑隐藏 ⬇ 下滑显示';
+                hint.classList.remove('hidden');
+            }
+
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function calcStep(totalYears) {
+            if (totalYears <= 10) return 1;
+            if (totalYears <= 50) return 5;
+            if (totalYears <= 100) return 10;
+            if (totalYears <= 300) return 25;
+            if (totalYears <= 600) return 50;
+            if (totalYears <= 1000) return 100;
+            if (totalYears <= 3000) return 200;
+            if (totalYears <= 6000) return 500;
+            return 1000;
+        }
+
+        // ======================== 交互 ========================
+        function getEventAtPoint(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width,
+                scaleY = canvas.height / rect.height;
+            const mouseX = (clientX - rect.left) * scaleX;
+            const mouseY = (clientY - rect.top) * scaleY;
+
+            const totalYears = viewEndYear - viewStartYear;
+            if (totalYears <= 0) return null;
+
+            function yearToX(year) { return ((year - viewStartYear) / totalYears) * canvas.width; }
+
+            const levelHeightBase = 30,
+                verticalGap = 4,
+                timelineTopRatio = 0.333,
+                mainAxisGap = 2;
+            const centerY = canvas.height * timelineTopRatio;
+
+            const viewEvents = getFilteredEvents();
+            const coloredEvents = assignGradientColors([...viewEvents]);
+            const levelSet = new Set();
+            coloredEvents.forEach(e => { if (e.level) levelSet.add(e.level); });
+            const visibleLevels = Array.from(levelSet).filter(l => !hiddenLevels.has(l)).sort((a, b) => a - b);
+
+            if (visibleLevels.length === 0) return null;
+            const levelTopY = {};
+            let currentTopY = centerY + mainAxisGap;
+            for (let i = 0; i < visibleLevels.length; i++) {
+                const l = visibleLevels[i];
+                if (l < 4) {
+                    levelTopY[l] = currentTopY;
+                } else {
+                    levelTopY[l] = currentTopY + clipOffset;
+                }
+                let maxBottom = currentTopY;
+                const items = coloredEvents.filter(e => e.level === l);
+                items.forEach(item => {
+                    const scale = (item.heightScale || 100) / 100;
+                    const drawHeight = Math.max(levelHeightBase * scale, 2);
+                    const bottom = currentTopY + drawHeight;
+                    if (bottom > maxBottom) maxBottom = bottom;
+                });
+                currentTopY = maxBottom + verticalGap;
+            }
+
+            let clipBottomY = canvas.height;
+            if (levelTopY[3] !== undefined) {
+                const level3Items = coloredEvents.filter(e => e.level === 3);
+                let level3Bottom = levelTopY[3];
+                if (level3Items.length > 0) {
+                    let maxH = levelHeightBase;
+                    level3Items.forEach(item => {
+                        const scale = (item.heightScale || 100) / 100;
+                        const hVal = levelHeightBase * scale;
+                        if (hVal > maxH) maxH = hVal;
+                    });
+                    level3Bottom += maxH;
+                } else level3Bottom += levelHeightBase;
+                clipBottomY = level3Bottom;
+            } else {
+                let boundaryLevel = 2;
+                if (levelTopY[boundaryLevel] !== undefined) {
+                    const items = coloredEvents.filter(e => e.level === boundaryLevel);
+                    let bottom = levelTopY[boundaryLevel];
+                    let maxH = levelHeightBase;
+                    items.forEach(item => {
+                        const scale = (item.heightScale || 100) / 100;
+                        const hVal = levelHeightBase * scale;
+                        if (hVal > maxH) maxH = hVal;
+                    });
+                    bottom += maxH;
+                    clipBottomY = bottom;
+                }
+            }
+            clipBottomY = Math.max(20, Math.min(canvas.height + 100, clipBottomY));
+
+            for (let idx = visibleLevels.length - 1; idx >= 0; idx--) {
+                const l = visibleLevels[idx];
+                const topY = levelTopY[l];
+                const items = coloredEvents.filter(e => e.level === l);
+                for (let i = items.length - 1; i >= 0; i--) {
+                    const e = items[i];
+                    if (e._placeholder) continue;
+                    const scale = (e.heightScale || 100) / 100;
+                    const drawHeight = Math.max(levelHeightBase * scale, 2);
+                    const finalY = topY;
+                    const x1 = yearToX(e.start);
+                    const endYear = (e.start === e.end) ? e.start + 1 : e.end;
+                    const x2 = yearToX(endYear);
+                    if (mouseX >= x1 && mouseX <= x2 && mouseY >= finalY && mouseY <= finalY + drawHeight) {
+                        if (l < 4 || finalY > clipBottomY) return e;
+                        return null;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function getHoverEventAtPoint(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width,
+                scaleY = canvas.height / rect.height;
+            const mouseX = (clientX - rect.left) * scaleX;
+            const mouseY = (clientY - rect.top) * scaleY;
+
+            const totalYears = viewEndYear - viewStartYear;
+            if (totalYears <= 0) return null;
+
+            function yearToX(year) { return ((year - viewStartYear) / totalYears) * canvas.width; }
+
+            const levelHeightBase = 30,
+                verticalGap = 4,
+                timelineTopRatio = 0.333,
+                mainAxisGap = 2;
+            const centerY = canvas.height * timelineTopRatio;
+
+            const viewEvents = getFilteredEvents();
+            const coloredEvents = assignGradientColors([...viewEvents]);
+            const levelSet = new Set();
+            coloredEvents.forEach(e => { if (e.level) levelSet.add(e.level); });
+            const visibleLevels = Array.from(levelSet).filter(l => !hiddenLevels.has(l)).sort((a, b) => a - b);
+
+            if (visibleLevels.length === 0) return null;
+            const levelTopY = {};
+            let currentTopY = centerY + mainAxisGap;
+            for (let i = 0; i < visibleLevels.length; i++) {
+                const l = visibleLevels[i];
+                if (l < 4) {
+                    levelTopY[l] = currentTopY;
+                } else {
+                    levelTopY[l] = currentTopY + clipOffset;
+                }
+                let maxBottom = currentTopY;
+                const items = coloredEvents.filter(e => e.level === l);
+                items.forEach(item => {
+                    const scale = (item.heightScale || 100) / 100;
+                    const drawHeight = Math.max(levelHeightBase * scale, 2);
+                    const bottom = currentTopY + drawHeight;
+                    if (bottom > maxBottom) maxBottom = bottom;
+                });
+                currentTopY = maxBottom + verticalGap;
+            }
+
+            let clipBottomY = canvas.height;
+            if (levelTopY[3] !== undefined) {
+                const level3Items = coloredEvents.filter(e => e.level === 3);
+                let level3Bottom = levelTopY[3];
+                if (level3Items.length > 0) {
+                    let maxH = levelHeightBase;
+                    level3Items.forEach(item => {
+                        const scale = (item.heightScale || 100) / 100;
+                        const hVal = levelHeightBase * scale;
+                        if (hVal > maxH) maxH = hVal;
+                    });
+                    level3Bottom += maxH;
+                } else level3Bottom += levelHeightBase;
+                clipBottomY = level3Bottom;
+            } else {
+                let boundaryLevel = 2;
+                if (levelTopY[boundaryLevel] !== undefined) {
+                    const items = coloredEvents.filter(e => e.level === boundaryLevel);
+                    let bottom = levelTopY[boundaryLevel];
+                    let maxH = levelHeightBase;
+                    items.forEach(item => {
+                        const scale = (item.heightScale || 100) / 100;
+                        const hVal = levelHeightBase * scale;
+                        if (hVal > maxH) maxH = hVal;
+                    });
+                    bottom += maxH;
+                    clipBottomY = bottom;
+                }
+            }
+            clipBottomY = Math.max(20, Math.min(canvas.height + 100, clipBottomY));
+
+            for (let idx = visibleLevels.length - 1; idx >= 0; idx--) {
+                const l = visibleLevels[idx];
+                const topY = levelTopY[l];
+                const items = coloredEvents.filter(e => e.level === l);
+                for (let i = items.length - 1; i >= 0; i--) {
+                    const e = items[i];
+                    if (e._placeholder) continue;
+                    const scale = (e.heightScale || 100) / 100;
+                    const drawHeight = Math.max(levelHeightBase * scale, 2);
+                    const finalY = topY;
+                    const x1 = yearToX(e.start);
+                    const endYear = (e.start === e.end) ? e.start + 1 : e.end;
+                    const x2 = yearToX(endYear);
+                    if (mouseX >= x1 && mouseX <= x2 && mouseY >= finalY && mouseY <= finalY + drawHeight) {
+                        if (l < 4 || finalY > clipBottomY) return e;
+                        return null;
+                    }
+                }
+            }
+            if (!hiddenLevels.has(2)) {
+                const level2Items = viewEvents.filter(e => e.level === 2 && e.bgImg);
+                for (let i = level2Items.length - 1; i >= 0; i--) {
+                    const e = level2Items[i];
+                    if (e._placeholder) continue;
+                    const x1 = yearToX(e.start),
+                        x2 = yearToX(e.end);
+                    if (mouseX >= x1 && mouseX <= x2 && mouseY >= 0 && mouseY <= canvas.height) return e;
+                }
+            }
+            return null;
+        }
+
+        // ======================== 鼠标事件 ========================
+        canvas.addEventListener('mousedown', (e) => {
+            isMouseDown = true;
+            if (dragData) { dragData = null;
+                isDraggingEvent = false;
+                dragAccumulatedOffset = 0;
+                dragStartMouseYGlobal = 0;
+                dragStartLevel = 0; }
+            const hit = getEventAtPoint(e.clientX, e.clientY);
+            if (hit) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleY = canvas.height / rect.height;
+                const mouseY = (e.clientY - rect.top) * scaleY;
+                const actualEvent = events.find(ev => ev.id === hit.id);
+                dragStartLevel = actualEvent ? actualEvent.level : hit.level;
+                const viewEvents = getFilteredEvents();
+                const coloredEvents = assignGradientColors([...viewEvents]);
+                const levelSet = new Set();
+                coloredEvents.forEach(ev => { if (ev.level) levelSet.add(ev.level); });
+                const visibleLevels = Array.from(levelSet).filter(l => !hiddenLevels.has(l)).sort((a, b) => a - b);
+                const levelHeightBase = 30,
+                    verticalGap = 4,
+                    timelineTopRatio = 0.333,
+                    mainAxisGap = 2;
+                const centerY = canvas.height * timelineTopRatio;
+                const levelTopY = {};
+                let currentTopY = centerY + mainAxisGap;
+                for (let i = 0; i < visibleLevels.length; i++) {
+                    const l = visibleLevels[i];
+                    if (l < 4) {
+                        levelTopY[l] = currentTopY;
+                    } else {
+                        levelTopY[l] = currentTopY + clipOffset;
+                    }
+                    const items = coloredEvents.filter(ev => ev.level === l);
+                    let maxBottom = currentTopY;
+                    items.forEach(item => {
+                        const scale = (item.heightScale || 100) / 100;
+                        const drawHeight = Math.max(levelHeightBase * scale, 2);
+                        const bottom = currentTopY + drawHeight;
+                        if (bottom > maxBottom) maxBottom = bottom;
+                    });
+                    currentTopY = maxBottom + verticalGap;
+                }
+                const eventTopY = levelTopY[hit.level];
+                dragStartMouseY = mouseY;
+                dragStartEventY = eventTopY;
+                dragStartMouseYGlobal = mouseY;
+                dragData = {
+                    eventId: hit.id,
+                    startLevel: hit.level,
+                    startY: eventTopY,
+                    offsetY: mouseY - eventTopY,
+                    targetLevel: hit.level,
+                    currentY: eventTopY,
+                    mouseX: (e.clientX - rect.left) * (canvas.width / rect.width)
+                };
+                isDraggingEvent = false;
+                dragAccumulatedOffset = 0;
+                selectedId = hit.id;
+                isVerticalDrag = false;
+                isHorizontalDrag = false;
+                render();
+                return;
+            }
+            isVerticalDrag = false;
+            isHorizontalDrag = false;
+            verticalDragStartY = e.clientY;
+            verticalStartOffset = clipOffset;
+            horizontalDragStartX = e.clientX;
+            horizontalStartTime = viewStartYear;
+            isDragging = false;
+            canvas.style.cursor = 'default';
+            selectedId = null;
+            currentCardEventId = null;
+            document.getElementById('info-card').style.display = 'none';
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width,
+                scaleY = canvas.height / rect.height;
+            const mouseX = (e.clientX - rect.left) * scaleX;
+            const mouseY = (e.clientY - rect.top) * scaleY;
+            rulerMouseX = mouseX;
+
+            if (!isMouseDown) {
+                const hit = getHoverEventAtPoint(e.clientX, e.clientY);
+                if (hit) {
+                    if (musicEnabled && hit.level === 2 && hit.music && currentPlayingEventId !== hit.id) playMusic(hit);
+                    hoveredId = hit.id;
+                    canvas.style.cursor = 'pointer';
+                } else {
+                    stopMusic();
+                    hoveredId = null;
+                    canvas.style.cursor = 'default';
+                }
+                render();
+                return;
+            }
+
+            if (dragData) {
+                const deltaY = mouseY - dragStartMouseY;
+                if (Math.abs(deltaY) > dragThreshold) { isDraggingEvent = true;
+                    canvas.style.cursor = 'grabbing'; }
+                if (isDraggingEvent) {
+                    dragData.currentY = mouseY - dragData.offsetY;
+                    const levelHeight = 34;
+                    const totalOffset = mouseY - dragStartMouseYGlobal;
+                    let extraLevels = Math.floor(totalOffset / levelHeight);
+                    let targetLevel = dragStartLevel + extraLevels;
+                    if (targetLevel < 1) targetLevel = 1;
+                    if (targetLevel > 200) targetLevel = 200;
+                    if (targetLevel !== dragData.targetLevel) {
+                        dragData.targetLevel = targetLevel;
+                        const levelName = getLevelName(targetLevel);
+                        showUndoToast('拖拽到层级 ' + targetLevel + (targetLevel > maxLevel ? '（新建）' : ' - ' + levelName));
+                    }
+                    render();
+                }
+                return;
+            }
+
+            const deltaX = e.clientX - horizontalDragStartX;
+            const deltaY2 = e.clientY - verticalDragStartY;
+
+            if (!isVerticalDrag && !isHorizontalDrag) {
+                if (Math.abs(deltaX) > 8 || Math.abs(deltaY2) > 8) {
+                    if (Math.abs(deltaX) > Math.abs(deltaY2)) {
+                        isHorizontalDrag = true;
+                        canvas.style.cursor = 'ew-resize';
+                    } else {
+                        isVerticalDrag = true;
+                        canvas.style.cursor = 'ns-resize';
+                    }
+                }
+                return;
+            }
+
+            if (isHorizontalDrag) {
+                const totalYears = viewEndYear - viewStartYear;
+                const deltaYears = -(deltaX / canvas.width) * totalYears;
+                viewStartYear = horizontalStartTime + deltaYears;
+                viewEndYear = viewStartYear + totalYears;
+                render();
+                return;
+            }
+
+            if (isVerticalDrag) {
+                const deltaY3 = (e.clientY - verticalDragStartY) * 1.2;
+                const newOffset = Math.max(CLIP_MIN, Math.min(clipMax, verticalStartOffset + deltaY3));
+                clipOffset = newOffset;
+                render();
+                return;
+            }
+
+            if (isDragging) {
+                const totalYears = viewEndYear - viewStartYear;
+                const deltaYears = -(deltaX / canvas.width) * totalYears;
+                viewStartYear = dragStartTime + deltaYears;
+                viewEndYear = viewStartYear + totalYears;
+                render();
+                return;
+            }
+
+            const hit = getHoverEventAtPoint(e.clientX, e.clientY);
+            if (hit) {
+                if (musicEnabled && hit.level === 2 && hit.music && currentPlayingEventId !== hit.id) playMusic(hit);
+                hoveredId = hit.id;
+                canvas.style.cursor = 'pointer';
+            } else {
+                stopMusic();
+                hoveredId = null;
+                canvas.style.cursor = 'default';
+            }
+            render();
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            isMouseDown = false;
+            if (isVerticalDrag || isHorizontalDrag) {
+                isVerticalDrag = false;
+                isHorizontalDrag = false;
+                canvas.style.cursor = 'default';
+                render();
+                return;
+            }
+            if (isDragging) { isDragging = false;
+                canvas.style.cursor = 'default'; return; }
+            if (dragData) {
+                if (isDraggingEvent) {
+                    const targetLevel = dragData.targetLevel;
+                    const eventId = dragData.eventId;
+                    const startLevel = dragData.startLevel;
+                    dragData = null;
+                    isDraggingEvent = false;
+                    dragAccumulatedOffset = 0;
+                    dragStartMouseYGlobal = 0;
+                    dragStartLevel = 0;
+                    canvas.style.cursor = 'default';
+                    if (targetLevel !== null && targetLevel !== startLevel) { performDragOverlap(eventId, targetLevel); } else
+                        render();
+                    return;
+                } else {
+                    const hit = getEventAtPoint(e.clientX, e.clientY);
+                    if (hit) {
+                        if (currentBranch !== null) {
+                            selectedId = hit.id;
+                            currentCardEventId = hit.id;
+                            render();
+                            showInfoCard(hit, e.clientX, e.clientY);
+                            dragData = null;
+                            isDraggingEvent = false;
+                            dragAccumulatedOffset = 0;
+                            dragStartMouseYGlobal = 0;
+                            dragStartLevel = 0;
+                            return;
+                        }
+                        if (hit.branch && hit.branch.trim() !== '') {
+                            const entry = getBranchEntry(hit.branch);
+                            if (entry && entry.id === hit.id) { switchToBranch(hit.branch);
+                                dragData = null;
+                                isDraggingEvent = false;
+                                dragAccumulatedOffset = 0;
+                                dragStartMouseYGlobal = 0;
+                                dragStartLevel = 0; return; }
+                            selectedId = hit.id;
+                            currentCardEventId = hit.id;
+                            render();
+                            showInfoCard(hit, e.clientX, e.clientY);
+                            dragData = null;
+                            isDraggingEvent = false;
+                            dragAccumulatedOffset = 0;
+                            dragStartMouseYGlobal = 0;
+                            dragStartLevel = 0;
+                            return;
+                        }
+                        selectedId = hit.id;
+                        currentCardEventId = hit.id;
+                        render();
+                        showInfoCard(hit, e.clientX, e.clientY);
+                    } else { selectedId = null;
+                        currentCardEventId = null;
+                        document.getElementById('info-card').style.display = 'none';
+                        render(); }
+                    dragData = null;
+                    isDraggingEvent = false;
+                    dragAccumulatedOffset = 0;
+                    dragStartMouseYGlobal = 0;
+                    dragStartLevel = 0;
+                    canvas.style.cursor = 'default';
+                }
+            }
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            isMouseDown = false;
+            if (isVerticalDrag || isHorizontalDrag) {
+                isVerticalDrag = false;
+                isHorizontalDrag = false;
+                canvas.style.cursor = 'default';
+            }
+            if (isDragging) { isDragging = false;
+                canvas.style.cursor = 'default'; }
+            rulerMouseX = -1;
+            hoveredId = null;
+            stopMusic();
+            render();
+        });
+
+        // ======================== 触摸事件 ========================
+        canvas.addEventListener('touchstart', (e) => {
+            if (touchDragData) { touchDragData = null;
+                isTouchDragging = false;
+                touchAccumulatedOffset = 0;
+                touchStartMouseYGlobal = 0;
+                touchStartLevel = 0; }
+            if (e.touches.length === 1) {
+                const touch = e.touches[0];
+                const hit = getEventAtPoint(touch.clientX, touch.clientY);
+                if (hit) {
+                    touchStartX = touch.clientX;
+                    touchStartY = touch.clientY;
+                    const rect = canvas.getBoundingClientRect();
+                    const scaleY = canvas.height / rect.height;
+                    const mouseY = (touch.clientY - rect.top) * scaleY;
+                    const actualEvent = events.find(ev => ev.id === hit.id);
+                    touchStartLevel = actualEvent ? actualEvent.level : hit.level;
+                    const viewEvents = getFilteredEvents();
+                    const coloredEvents = assignGradientColors([...viewEvents]);
+                    const levelSet = new Set();
+                    coloredEvents.forEach(ev => { if (ev.level) levelSet.add(ev.level); });
+                    const visibleLevels = Array.from(levelSet).filter(l => !hiddenLevels.has(l)).sort((a, b) => a - b);
+                    const levelHeightBase = 30,
+                        verticalGap = 4,
+                        timelineTopRatio = 0.333,
+                        mainAxisGap = 2;
+                    const centerY = canvas.height * timelineTopRatio;
+                    const levelTopY = {};
+                    let currentTopY = centerY + mainAxisGap;
+                    for (let i = 0; i < visibleLevels.length; i++) {
+                        const l = visibleLevels[i];
+                        if (l < 4) {
+                            levelTopY[l] = currentTopY;
+                        } else {
+                            levelTopY[l] = currentTopY + clipOffset;
+                        }
+                        const items = coloredEvents.filter(ev => ev.level === l);
+                        let maxBottom = currentTopY;
+                        items.forEach(item => {
+                            const scale = (item.heightScale || 100) / 100;
+                            const drawHeight = Math.max(levelHeightBase * scale, 2);
+                            const bottom = currentTopY + drawHeight;
+                            if (bottom > maxBottom) maxBottom = bottom;
+                        });
+                        currentTopY = maxBottom + verticalGap;
+                    }
+                    const eventTopY = levelTopY[hit.level];
+                    const rect2 = canvas.getBoundingClientRect();
+                    const scaleY2 = canvas.height / rect2.height;
+                    const touchYInCanvas = (touch.clientY - rect2.top) * scaleY2;
+                    touchStartMouseYGlobal = mouseY;
+                    touchDragData = {
+                        eventId: hit.id,
+                        startLevel: hit.level,
+                        startY: eventTopY,
+                        targetLevel: hit.level,
+                        currentY: eventTopY,
+                        startTouchY: touch.clientY,
+                        offsetY: touchYInCanvas - eventTopY
+                    };
+                    isTouchDragging = false;
+                    touchAccumulatedOffset = 0;
+                    selectedId = hit.id;
+                    touchVerticalDrag = false;
+                    touchHorizontalDrag = false;
+                    render();
+                } else {
+                    touchVerticalDrag = false;
+                    touchHorizontalDrag = false;
+                    touchVerticalStartY = touch.clientY;
+                    touchVerticalStartOffset = clipOffset;
+                    touchHorizontalStartX = touch.clientX;
+                    touchHorizontalStartTime = viewStartYear;
+                    isDragging = false;
+                    selectedId = null;
+                    currentCardEventId = null;
+                    document.getElementById('info-card').style.display = 'none';
+                }
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1) {
+                const touch = e.touches[0];
+                const rect = canvas.getBoundingClientRect();
+                const scaleY = canvas.height / rect.height;
+                const mouseY = (touch.clientY - rect.top) * scaleY;
+
+                const deltaX = touch.clientX - touchStartX;
+                const deltaY = touch.clientY - touchStartY;
+
+                if (touchDragData) {
+                    if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) {
+                        touchDragData = null;
+                        isTouchDragging = false;
+                        isDragging = true;
+                        const totalYears = viewEndYear - viewStartYear;
+                        const deltaYears = -(deltaX / canvas.width) * totalYears;
+                        viewStartYear = dragStartTime + deltaYears;
+                        viewEndYear = viewStartYear + totalYears;
+                        render();
+                        touchStartX = touch.clientX;
+                        return;
+                    }
+                    const deltaY2 = touch.clientY - touchDragData.startTouchY;
+                    if (Math.abs(deltaY2) > dragThreshold) { isTouchDragging = true; }
+                    if (isTouchDragging) {
+                        touchDragData.currentY = mouseY - touchDragData.offsetY;
+                        const levelHeight = 34;
+                        const totalOffset = mouseY - touchStartMouseYGlobal;
+                        let extraLevels = Math.floor(totalOffset / levelHeight);
+                        let targetLevel = touchStartLevel + extraLevels;
+                        if (targetLevel < 1) targetLevel = 1;
+                        if (targetLevel > 200) targetLevel = 200;
+                        if (targetLevel !== touchDragData.targetLevel) {
+                            touchDragData.targetLevel = targetLevel;
+                            const levelName = getLevelName(targetLevel);
+                            showUndoToast('拖拽到层级 ' + targetLevel + (targetLevel > maxLevel ? '（新建）' : ' - ' +
+                            levelName));
+                        }
+                        render();
+                    }
+                    return;
+                }
+
+                const deltaX2 = touch.clientX - touchHorizontalStartX;
+                const deltaY3 = touch.clientY - touchVerticalStartY;
+
+                if (!touchVerticalDrag && !touchHorizontalDrag) {
+                    if (Math.abs(deltaX2) > 10 || Math.abs(deltaY3) > 10) {
+                        if (Math.abs(deltaX2) > Math.abs(deltaY3)) {
+                            touchHorizontalDrag = true;
+                        } else {
+                            touchVerticalDrag = true;
+                        }
+                    }
+                    return;
+                }
+
+                if (touchHorizontalDrag) {
+                    const totalYears = viewEndYear - viewStartYear;
+                    const deltaYears = -(deltaX2 / canvas.width) * totalYears;
+                    viewStartYear = touchHorizontalStartTime + deltaYears;
+                    viewEndYear = viewStartYear + totalYears;
+                    render();
+                    return;
+                }
+
+                if (touchVerticalDrag) {
+                    const deltaY4 = (touch.clientY - touchVerticalStartY) * 1.2;
+                    const newOffset = Math.max(CLIP_MIN, Math.min(clipMax, touchVerticalStartOffset + deltaY4));
+                    clipOffset = newOffset;
+                    render();
+                    return;
+                }
+
+                if (isDragging) {
+                    const totalYears = viewEndYear - viewStartYear;
+                    const deltaYears = -(deltaX / canvas.width) * totalYears;
+                    viewStartYear = dragStartTime + deltaYears;
+                    viewEndYear = viewStartYear + totalYears;
+                    render();
+                }
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            if (touchVerticalDrag || touchHorizontalDrag) {
+                touchVerticalDrag = false;
+                touchHorizontalDrag = false;
+                render();
+                return;
+            }
+            if (isDragging) { isDragging = false; return; }
+            if (touchDragData) {
+                if (isTouchDragging) {
+                    const targetLevel = touchDragData.targetLevel;
+                    const eventId = touchDragData.eventId;
+                    const startLevel = touchDragData.startLevel;
+                    touchDragData = null;
+                    isTouchDragging = false;
+                    touchAccumulatedOffset = 0;
+                    touchStartMouseYGlobal = 0;
+                    touchStartLevel = 0;
+                    if (targetLevel !== null && targetLevel !== startLevel) { performDragOverlap(eventId, targetLevel); } else
+                        render();
+                    return;
+                } else {
+                    const touch = e.changedTouches[0];
+                    const hit = getEventAtPoint(touch.clientX, touch.clientY);
+                    if (hit) {
+                        if (currentBranch !== null) {
+                            selectedId = hit.id;
+                            currentCardEventId = hit.id;
+                            render();
+                            showInfoCard(hit, touch.clientX, touch.clientY);
+                            touchDragData = null;
+                            isTouchDragging = false;
+                            touchAccumulatedOffset = 0;
+                            touchStartMouseYGlobal = 0;
+                            touchStartLevel = 0;
+                            return;
+                        }
+                        if (hit.branch && hit.branch.trim() !== '') {
+                            const entry = getBranchEntry(hit.branch);
+                            if (entry && entry.id === hit.id) { switchToBranch(hit.branch);
+                                touchDragData = null;
+                                isTouchDragging = false;
+                                touchAccumulatedOffset = 0;
+                                touchStartMouseYGlobal = 0;
+                                touchStartLevel = 0; return; }
+                            selectedId = hit.id;
+                            currentCardEventId = hit.id;
+                            render();
+                            showInfoCard(hit, touch.clientX, touch.clientY);
+                            touchDragData = null;
+                            isTouchDragging = false;
+                            touchAccumulatedOffset = 0;
+                            touchStartMouseYGlobal = 0;
+                            touchStartLevel = 0;
+                            return;
+                        }
+                        selectedId = hit.id;
+                        currentCardEventId = hit.id;
+                        render();
+                        showInfoCard(hit, touch.clientX, touch.clientY);
+                    } else { selectedId = null;
+                        currentCardEventId = null;
+                        document.getElementById('info-card').style.display = 'none';
+                        render(); }
+                    touchDragData = null;
+                    isTouchDragging = false;
+                    touchAccumulatedOffset = 0;
+                    touchStartMouseYGlobal = 0;
+                    touchStartLevel = 0;
+                }
+            }
+        }, { passive: true });
+
+        // ======================== 滚轮缩放 ========================
+        let wheelTimeout = null;
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (wheelTimeout) return;
+            wheelTimeout = setTimeout(() => { wheelTimeout = null; }, 16);
+            const delta = e.deltaY > 0 ? 1.1 : 0.9;
+            const midYear = (viewStartYear + viewEndYear) / 2;
+            const range = (viewEndYear - viewStartYear) * delta;
+            viewStartYear = midYear - range / 2;
+            viewEndYear = midYear + range / 2;
+            if (viewEndYear - viewStartYear < 10) { const mid = (viewStartYear + viewEndYear) / 2;
+                viewStartYear = mid - 5;
+                viewEndYear = mid + 5; }
+            render();
+        });
+
+        // ======================== 双指缩放 ========================
+        let lastPinchDist = 0;
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 2) {
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                lastPinchDist = Math.sqrt(dx * dx + dy * dy);
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 2) {
+                e.preventDefault();
+                const dx = e.touches[0].clientX - e.touches[1].clientX;
+                const dy = e.touches[0].clientY - e.touches[1].clientY;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (lastPinchDist > 0) {
+                    const scale = lastPinchDist / dist;
+                    const midYear = (viewStartYear + viewEndYear) / 2;
+                    const range = (viewEndYear - viewStartYear) * scale;
+                    viewStartYear = midYear - range / 2;
+                    viewEndYear = midYear + range / 2;
+                    if (viewEndYear - viewStartYear < 10) { const mid = (viewStartYear + viewEndYear) / 2;
+                        viewStartYear = mid - 5;
+                        viewEndYear = mid + 5; }
+                    render();
+                }
+                lastPinchDist = dist;
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', () => { lastPinchDist = 0; }, { passive: true });
+
+        // ======================== 信息卡片 ========================
+        function showInfoCard(event, x, y) {
+            const card = document.getElementById('info-card');
+            card.style.display = 'flex';
+            document.getElementById('card-title').textContent = event.title === '\u200B' ? '（无标题）' : event.title;
+
+            const tagsContainer = document.getElementById('cardTags');
+            tagsContainer.innerHTML = '';
+            if (event.tags && event.tags.length > 0) {
+                event.tags.forEach(tag => {
+                    const span = document.createElement('span');
+                    span.className = 'tag-badge active-tag';
+                    span.textContent = tag;
+                    tagsContainer.appendChild(span);
+                });
+            } else {
+                const span = document.createElement('span');
+                span.style.color = '#666';
+                span.style.fontSize = '12px';
+                span.textContent = '无标签';
+                tagsContainer.appendChild(span);
+            }
+
+            const startStr = event.start < 0 ? '公元前' + Math.abs(event.start) : '公元' + event.start;
+            const endStr = event.end < 0 ? '公元前' + Math.abs(event.end) : '公元' + event.end;
+            document.getElementById('card-date').textContent = startStr + ' ~ ' + endStr;
+            const descContainer = document.getElementById('card-desc');
+            if (event.desc && event.desc.trim() !== '') descContainer.innerHTML = renderMarkdown(event.desc);
+            else descContainer.innerHTML = '暂无说明';
+            const imgEl = document.getElementById('card-img');
+            if (event.img && event.img.trim() !== '') { imgEl.src = event.img;
+                imgEl.style.display = 'block';
+                imgEl.onerror = function() { this.style.display = 'none'; }; } else imgEl.style.display = 'none';
+            const linkArea = document.getElementById('card-link-area');
+            const linkEl = document.getElementById('card-link');
+            if (event.link && event.link.trim() !== '') { linkEl.href = event.link;
+                linkEl.textContent = '🔗 ' + (event.link.length > 40 ? event.link.substring(0, 40) + '...' : event.link);
+                linkArea.style.display = 'block'; } else linkArea.style.display = 'none';
+            const branchInfo = document.getElementById('card-branch-info');
+            if (event.branch && event.branch.trim() !== '') {
+                const isEntry = getBranchEntry(event.branch)?.id === event.id;
+                if (currentBranch === event.branch) {
+                    branchInfo.textContent = '📌 当前分支：' + event.branch + '（点击返回主时间轴）';
+                    branchInfo.style.display = 'block';
+                    branchInfo.onclick = function() { currentBranch = null;
+                        document.getElementById('info-card').style.display = 'none';
+                        updateModeButton();
+                        render();
+                        showUndoToast('回到主时间轴'); };
+                } else {
+                    branchInfo.textContent = '📌 分支：' + event.branch + (isEntry ? '（🏛️ 入口，点击进入）' : '');
+                    branchInfo.style.display = 'block';
+                    branchInfo.onclick = function() { switchToBranch(event.branch);
+                        document.getElementById('info-card').style.display = 'none'; };
+                }
+            } else branchInfo.style.display = 'none';
+        }
+
+        // ======================== 模态框 ========================
+        function refreshLevelSelect() {
+            const select = document.getElementById('input-level');
+            if (!select) return;
+            const levelsSet = new Set();
+            for (let i = 1; i <= 5; i++) levelsSet.add(i);
+            events.forEach(e => { if (e.level) levelsSet.add(e.level); });
+            const levels = Array.from(levelsSet).sort((a, b) => a - b);
+            select.innerHTML = '';
+            levels.forEach(level => { const o = document.createElement('option');
+                o.value = level;
+                o.textContent = level;
+                select.appendChild(o); });
+        }
+
+        function addLevelOption() {
+            const select = document.getElementById('input-level');
+            if (!select) return;
+            let maxLevelNum = 5;
+            for (let i = 0; i < select.options.length; i++) { const v = parseInt(select.options[i].value); if (!isNaN(v) && v >
+                    maxLevelNum) maxLevelNum = v; }
+            events.forEach(e => { if (e.level && e.level > maxLevelNum) maxLevelNum = e.level; });
+            const newLevel = maxLevelNum + 1;
+            const option = document.createElement('option');
+            option.value = newLevel;
+            option.textContent = newLevel;
+            select.appendChild(option);
+            select.value = newLevel;
+        }
+
+        function openModal(editId = null) {
+            refreshLevelSelect();
+            updateBranchSelect();
+            document.getElementById('modal-overlay').style.display = 'flex';
+
+            if (editId) {
+                const ev = events.find(e => e.id === editId);
+                if (ev) {
+                    selectedTags = ev.tags ? [...ev.tags] : [];
+                }
+            } else {
+                selectedTags = [];
+            }
+            renderTagSelector();
+
+            const titleInput = document.getElementById('input-title');
+            const textSizeInput = document.getElementById('input-text-size');
+            const heightScaleInput = document.getElementById('input-height-scale');
+            const heightScaleNum = document.getElementById('input-height-scale-num');
+            const opacityInput = document.getElementById('input-opacity');
+            const opacityNum = document.getElementById('input-opacity-num');
+            const descInput = document.getElementById('input-desc');
+            const linkInput = document.getElementById('input-link');
+            const startInput = document.getElementById('input-start');
+            const endInput = document.getElementById('input-end');
+            const levelInput = document.getElementById('input-level');
+            const colorInput = document.getElementById('input-color');
+            const deleteBtn = document.getElementById('btn-delete');
+            const previewImg = document.getElementById('img-preview');
+            const hintSpan = document.getElementById('img-base64-hint');
+            const bgOpacityInput = document.getElementById('input-bg-opacity');
+            const bgImgHint = document.getElementById('bg-img-hint');
+            const musicHint = document.getElementById('music-hint');
+            const branchInput = document.getElementById('input-branch');
+
+            setupRangeInput('input-height-scale', 'input-height-scale-num');
+            setupRangeInput('input-opacity', 'input-opacity-num');
+
+            heightScaleInput.addEventListener('input', function() { heightScaleNum.value = this.value; });
+            opacityInput.addEventListener('input', function() { opacityNum.value = this.value; });
+
+            if (editId) {
+                const ev = events.find(e => e.id === editId);
+                if (ev) {
+                    titleInput.value = ev.title === '\u200B' ? '' : ev.title;
+                    textSizeInput.value = ev.textSize || 13;
+                    heightScaleInput.value = ev.heightScale || 100;
+                    heightScaleNum.value = ev.heightScale || 100;
+                    opacityInput.value = ev.opacity || 80;
+                    opacityNum.value = ev.opacity || 80;
+                    descInput.value = ev.desc || '';
+                    linkInput.value = ev.link || '';
+                    startInput.value = ev.start || 0;
+                    endInput.value = ev.end || 0;
+                    levelInput.value = ev.level;
+                    colorInput.value = ev.baseColor || '#ff6b6b';
+                    branchInput.value = ev.branch || '';
+                    const select = document.getElementById('branchSelect');
+                    if (ev.branch && ev.branch.trim() !== '') select.value = ev.branch;
+                    else select.value = '';
+                    if (ev.img && ev.img.trim() !== '') { previewImg.src = ev.img;
+                        previewImg.style.display = 'block';
+                        currentImageBase64 = ev.img;
+                        hintSpan.textContent = '已选择'; } else { previewImg.style.display = 'none';
+                        currentImageBase64 = '';
+                        hintSpan.textContent = ''; }
+                    if (ev.bgImg && ev.bgImg.trim() !== '') { currentBgImageBase64 = ev.bgImg;
+                        bgImgHint.textContent = '已选择'; } else { currentBgImageBase64 = '';
+                        bgImgHint.textContent = ''; }
+                    if (ev.music && ev.music.trim() !== '') { currentMusicBase64 = ev.music;
+                        musicHint.textContent = '已选择'; } else { currentMusicBase64 = '';
+                        musicHint.textContent = ''; }
+                    bgOpacityInput.value = ev.bgOpacity || 30;
+                    document.getElementById('bg-opacity-display').textContent = (ev.bgOpacity || 30) + '%';
+                    if (ev.level === 2) { document.getElementById('bg-img-group').style.display = 'block';
+                        document.getElementById('music-group').style.display = 'block'; } else { document.getElementById(
+                            'bg-img-group').style.display = 'none';
+                        document.getElementById('music-group').style.display = 'none'; }
+                    document.getElementById('modal-overlay').dataset.editId = editId;
+                    document.getElementById('modal-title').textContent = '编辑事件';
+                    deleteBtn.style.display = 'inline-block';
+                    deleteBtn.onclick = function() { deleteEventById(editId); };
+                    selectedTags = ev.tags ? [...ev.tags] : [];
+                    renderTagSelector();
+                }
+            } else {
+                applyDefaultSettings();
+                titleInput.value = '';
+                descInput.value = '';
+                linkInput.value = '';
+                startInput.value = 0;
+                endInput.value = 0;
+                branchInput.value = '';
+                document.getElementById('branchSelect').value = '';
+                previewImg.style.display = 'none';
+                currentImageBase64 = '';
+                hintSpan.textContent = '';
+                currentBgImageBase64 = '';
+                bgImgHint.textContent = '';
+                currentMusicBase64 = '';
+                musicHint.textContent = '';
+                bgOpacityInput.value = 30;
+                document.getElementById('bg-opacity-display').textContent = '30%';
+                document.getElementById('bg-img-group').style.display = 'block';
+                document.getElementById('music-group').style.display = 'block';
+                document.getElementById('modal-overlay').dataset.editId = '';
+                document.getElementById('modal-title').textContent = '录入事件';
+                deleteBtn.style.display = 'none';
+                selectedTags = [];
+                renderTagSelector();
+            }
+            // 关闭可能打开的标签弹窗
+            document.getElementById('tagSelectPopup').classList.remove('show');
+            tagPopupOpen = false;
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').style.display = 'none';
+            document.getElementById('tagSelectPopup').classList.remove('show');
+            tagPopupOpen = false;
+            document.removeEventListener('click', closeTagPopupOutside);
+        }
+
+        function toggleBgImageField(val) {
+            if (parseInt(val) === 2) { document.getElementById('bg-img-group').style.display = 'block';
+                document.getElementById('music-group').style.display = 'block'; } else { document.getElementById(
+                    'bg-img-group').style.display = 'none';
+                document.getElementById('music-group').style.display = 'none'; }
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) { currentImageBase64 = e.target.result;
+                document.getElementById('img-preview').src = currentImageBase64;
+                document.getElementById('img-preview').style.display = 'block';
+                document.getElementById('img-base64-hint').textContent = '已选择'; };
+            reader.readAsDataURL(file);
+        }
+
+        function clearImage() { currentImageBase64 = '';
+            document.getElementById('img-preview').style.display = 'none';
+            document.getElementById('img-base64-hint').textContent = '';
+            document.getElementById('imgFileInput').value = ''; }
+
+        function handleBgImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) { currentBgImageBase64 = e.target.result;
+                document.getElementById('bg-img-hint').textContent = '已选择'; };
+            reader.readAsDataURL(file);
+        }
+
+        function clearBgImage() { currentBgImageBase64 = '';
+            document.getElementById('bg-img-hint').textContent = '';
+            document.getElementById('bgImgFileInput').value = ''; }
+
+        function handleMusicUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) { currentMusicBase64 = e.target.result;
+                document.getElementById('music-hint').textContent = '已选择: ' + file.name; };
+            reader.readAsDataURL(file);
+        }
+
+        function clearMusic() { currentMusicBase64 = '';
+            document.getElementById('music-hint').textContent = '';
+            document.getElementById('musicFileInput').value = ''; }
+
+        function saveEvent() {
+            let title = document.getElementById('input-title').value.trim();
+            const textSize = parseInt(document.getElementById('input-text-size').value) || 13;
+            const heightScale = parseInt(document.getElementById('input-height-scale').value) || 100;
+            const opacity = parseInt(document.getElementById('input-opacity').value) || 80;
+            const start = parseInt(document.getElementById('input-start').value) || 0;
+            const end = parseInt(document.getElementById('input-end').value) || 0;
+            const desc = document.getElementById('input-desc').value;
+            const link = document.getElementById('input-link').value.trim();
+            const level = parseInt(document.getElementById('input-level').value);
+            const baseColor = document.getElementById('input-color').value;
+            const img = currentImageBase64;
+            const bgImg = currentBgImageBase64;
+            const bgOpacity = parseInt(document.getElementById('input-bg-opacity').value) || 30;
+            const music = currentMusicBase64;
+            const branch = document.getElementById('input-branch').value.trim();
+            const tags = selectedTags.map(t => t.trim()).filter(t => t !== '');
+
+            saveDefaultSettings();
+            if (title === '') title = '\u200B';
+            if (isNaN(start) || isNaN(end)) { alert('请输入有效的年份'); return; }
+            if (start > end) { alert('开始年份不能大于结束年份'); return; }
+
+            const editId = document.getElementById('modal-overlay').dataset.editId;
+            if (editId) {
+                const idx = events.findIndex(e => e.id === parseInt(editId));
+                if (idx !== -1) {
+                    const oldEvent = events[idx];
+                    events[idx] = { ...events[idx], title, textSize, heightScale, opacity, start, end, desc, img, link,
+                        level, baseColor, bgImg, bgOpacity, music, branch, tags: tags };
+                    if (title !== '\u200B') delete events[idx]._placeholder;
+                    pushUndo('编辑: ' + (oldEvent.title === '\u200B' ? '(无标题)' : oldEvent.title) + ' → ' + (title ===
+                        '\u200B' ? '(无标题)' : title));
+                }
+            } else {
+                const newEvent = { id: nextId++, title, textSize, heightScale, opacity, start, end, desc, img, link, level,
+                    baseColor, bgImg, bgOpacity, music, branch, tags: tags };
+                events.push(newEvent);
+                pushUndo('新增: ' + (title === '\u200B' ? '(无标题)' : title));
+            }
+
+            closeModal();
+            selectedId = null;
+            currentCardEventId = null;
+            document.getElementById('info-card').style.display = 'none';
+            updateMaxLevel();
+            updateAllTagNames();
+            render();
+        }
+
+        function updateMaxLevel() { let max = 0;
+            events.forEach(e => { if (e.level > max) max = e.level; });
+            maxLevel = max; }
+
+        function deleteEventById(id) {
+            if (!confirm('确定要删除这个事件吗？')) return;
+            const deleted = events.find(e => e.id === id);
+            events = events.filter(e => e.id !== id);
+            pushUndo('删除: ' + (deleted && deleted.title === '\u200B' ? '(无标题)' : (deleted ? deleted.title : '事件')));
+            closeModal();
+            selectedId = null;
+            currentCardEventId = null;
+            document.getElementById('info-card').style.display = 'none';
+            updateMaxLevel();
+            updateAllTagNames();
+            render();
+        }
+
+        function deleteEvent() { const editId = document.getElementById('modal-overlay').dataset.editId; if (editId)
+                deleteEventById(parseInt(editId)); }
+
+        function editCurrentEvent() { if (currentCardEventId) { openModal(currentCardEventId);
+                document.getElementById('info-card').style.display = 'none'; } }
+
+        function deleteCurrentEvent() { if (currentCardEventId) deleteEventById(currentCardEventId); }
+
+        function updateFontSize(val) { fontSize = parseInt(val);
+            render(); }
+
+        function updateBgColor(val) { bgColor = val;
+            container.style.background = val;
+            render(); }
+
+        // ======================== 保存/加载 ========================
+        function saveJSON() {
+            try {
+                const fs = require('fs'),
+                    path = require('path');
+                let dir = '';
+                try { dir = __dirname; } catch (e) { try { dir = process.cwd(); } catch (e2) { try { const url = window
+                            .location.href;
+                        const filePath = url.replace(/^file:\/\/\//, '');
+                        dir = path.dirname(filePath); } catch (e3) { dir = ''; } } }
+                const jsonPath = path.join(dir, '上下五千年.json');
+                fs.writeFileSync(jsonPath, JSON.stringify(events, null, 2), 'utf8');
+                showUndoToast('✅ 已保存到：上下五千年.json');
+                return;
+            } catch (e) {
+                const blob = new Blob([JSON.stringify(events, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = '上下五千年.json';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showUndoToast('✅ 已下载：上下五千年.json');
+            }
+        }
+
+        function loadJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data)) {
+                        events = JSON.parse(JSON.stringify(data));
+                        nextId = events.length > 0 ? Math.max(...events.map(ev => ev.id)) + 1 : 1;
+                        selectedId = null;
+                        currentCardEventId = null;
+                        document.getElementById('info-card').style.display = 'none';
+                        updateMaxLevel();
+                        currentBranch = null;
+                        showBranchEntries = true;
+                        updateModeButton();
+                        renumberLevels();
+                        updateAllTagNames();
+                        filterTags = [];
+                        filterNoTag = false;
+                        document.getElementById('filterAll').checked = true;
+                        document.getElementById('filterNoTag').checked = false;
+                        updateTagFilterUI();
+                        render();
+                        undoStack = [];
+                        currentUndoIndex = -1;
+                        pushUndo('加载数据');
+                        alert('数据恢复成功！');
+                    } else alert('文件格式错误');
+                } catch (err) { alert('解析JSON失败: ' + err.message); }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // ======================== 初始化 ========================
+        function init() {
+            loadSettings();
+            loadHiddenLevels();
+            loadRulerSetting();
+
+            updateAllTagNames();
+
+            try {
+                const fs = require('fs'),
+                    path = require('path');
+                let dir = '';
+                try { dir = __dirname; } catch (e) { try { dir = process.cwd(); } catch (e2) { try { const url = window
+                            .location.href;
+                        const filePath = url.replace(/^file:\/\/\//, '');
+                        dir = path.dirname(filePath); } catch (e3) { dir = ''; } } }
+                const jsonPath = path.join(dir, '上下五千年.json');
+                if (fs.existsSync(jsonPath)) {
+                    const data = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+                    if (Array.isArray(data) && data.length > 0) {
+                        events = data;
+                        nextId = Math.max(...data.map(e => e.id)) + 1;
+                        selectedId = null;
+                        updateMaxLevel();
+                        currentBranch = null;
+                        showBranchEntries = true;
+                        updateModeButton();
+                        updateAllTagNames();
+                        render();
+                        pushUndo('自动加载数据');
+                        return;
+                    }
+                }
+            } catch (e) {}
+
+            const saved = localStorage.getItem('myHistoryTimeline');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    if (Array.isArray(data) && data.length > 0) {
+                        events = data;
+                        nextId = Math.max(...data.map(e => e.id)) + 1;
+                        selectedId = null;
+                        updateMaxLevel();
+                        currentBranch = null;
+                        showBranchEntries = true;
+                        updateModeButton();
+                        updateAllTagNames();
+                        render();
+                        pushUndo('加载数据');
+                        return;
+                    }
+                } catch (e) {}
+            }
+
+            events = [{
+                id: 1,
+                title: '夏朝',
+                start: -2070,
+                end: -1600,
+                level: 2,
+                baseColor: '#e74c3c',
+                desc: '中国历史上第一个世袭制朝代',
+                textSize: 13,
+                heightScale: 100,
+                opacity: 80,
+                img: '',
+                link: 'https://baike.baidu.com/item/%E5%A4%8F%E6%9C%9D',
+                bgImg: '',
+                bgOpacity: 30,
+                music: '',
+                branch: '',
+                tags: ['朝代']
+            }, {
+                id: 2,
+                title: '商朝',
+                start: -1600,
+                end: -1046,
+                level: 2,
+                baseColor: '#f39c12',
+                desc: '中国历史上第二个朝代，有甲骨文记载',
+                textSize: 13,
+                heightScale: 100,
+                opacity: 80,
+                img: '',
+                link: 'https://baike.baidu.com/item/%E5%95%86%E6%9C%9D',
+                bgImg: '',
+                bgOpacity: 30,
+                music: '',
+                branch: '',
+                tags: ['朝代']
+            }, {
+                id: 3,
+                title: '周朝',
+                start: -1046,
+                end: -256,
+                level: 2,
+                baseColor: '#2ecc71',
+                desc: '中国历史上时间最长的朝代，分西周和东周',
+                textSize: 13,
+                heightScale: 100,
+                opacity: 80,
+                img: '',
+                link: 'https://baike.baidu.com/item/%E5%91%A8%E6%9C%9D',
+                bgImg: '',
+                bgOpacity: 30,
+                music: '',
+                branch: '',
+                tags: ['朝代']
+            }, {
+                id: 4,
+                title: '夏启',
+                start: -2070,
+                end: -2010,
+                level: 4,
+                baseColor: '#e67e22',
+                desc: '夏朝开国君主，禹之子',
+                textSize: 12,
+                heightScale: 80,
+                opacity: 70,
+                img: '',
+                link: '',
+                bgImg: '',
+                bgOpacity: 30,
+                music: '',
+                branch: '',
+                tags: ['帝王']
+            }, {
+                id: 5,
+                title: '商汤',
+                start: -1600,
+                end: -1580,
+                level: 4,
+                baseColor: '#d35400',
+                desc: '商朝开国君主',
+                textSize: 12,
+                heightScale: 80,
+                opacity: 70,
+                img: '',
+                link: '',
+                bgImg: '',
+                bgOpacity: 30,
+                music: '',
+                branch: '',
+                tags: ['帝王']
+            }, {
+                id: 6,
+                title: '周文王',
+                start: -1100,
+                end: -1050,
+                level: 4,
+                baseColor: '#27ae60',
+                desc: '周朝奠基者',
+                textSize: 12,
+                heightScale: 80,
+                opacity: 70,
+                img: '',
+                link: '',
+                bgImg: '',
+                bgOpacity: 30,
+                music: '',
+                branch: '',
+                tags: ['帝王']
+            }, {
+                id: 7,
+                title: '姜子牙',
+                start: -1100,
+                end: -1020,
+                level: 5,
+                baseColor: '#2980b9',
+                desc: '周朝开国功臣，封神演义主角',
+                textSize: 12,
+                heightScale: 80,
+                opacity: 70,
+                img: '',
+                link: '',
+                bgImg: '',
+                bgOpacity: 30,
+                music: '',
+                branch: '',
+                tags: ['军事家']
+            }];
+            nextId = 8;
+            maxLevel = 5;
+            selectedId = null;
+            currentBranch = null;
+            showBranchEntries = true;
+            updateModeButton();
+            updateAllTagNames();
+            
+            // ★ 强制清理所有标签的空格
+            events.forEach(e => {
+                if (e.tags && Array.isArray(e.tags)) {
+                    e.tags = e.tags.map(t => t.trim()).filter(t => t !== '');
+                }
+            });
+            updateAllTagNames();
+
+            render();
+            pushUndo('启动');
+        }
+
+        // 暴露全局函数
+        document.getElementById('highlightBtn').addEventListener('click', insertHighlight);
+        window.addEventListener('resize', resizeCanvas);
+        window.openModal = openModal;
+        window.closeModal = closeModal;
+        window.saveEvent = saveEvent;
+        window.saveJSON = saveJSON;
+        window.loadJSON = loadJSON;
+        window.addLevelOption = addLevelOption;
+        window.editCurrentEvent = editCurrentEvent;
+        window.deleteCurrentEvent = deleteCurrentEvent;
+        window.deleteEvent = deleteEvent;
+        window.deleteEventById = deleteEventById;
+        window.updateFontSize = updateFontSize;
+        window.updateBgColor = updateBgColor;
+        window.handleImageUpload = handleImageUpload;
+        window.clearImage = clearImage;
+        window.handleBgImageUpload = handleBgImageUpload;
+        window.clearBgImage = clearBgImage;
+        window.handleMusicUpload = handleMusicUpload;
+        window.clearMusic = clearMusic;
+        window.toggleBgImageField = toggleBgImageField;
+        window.undo = undo;
+        window.toggleMusic = toggleMusic;
+        window.toggleRuler = toggleRuler;
+        window.toggleViewMode = toggleViewMode;
+        window.switchToBranch = switchToBranch;
+        window.refreshLevelSelect = refreshLevelSelect;
+        window.updateBranchSelect = updateBranchSelect;
+        window.showMarkdownHelp = showMarkdownHelp;
+        window.closeMarkdownHelp = closeMarkdownHelp;
+        window.copyCode = copyCode;
+        window.toggleSettings = toggleSettings;
+        window.closeSettings = closeSettings;
+        window.openSettings = openSettings;
+        window.applySetting = applySetting;
+        window.applyViewRange = applyViewRange;
+        window.resetAllSettings = resetAllSettings;
+        window.buildSettingsLevelList = buildSettingsLevelList;
+        window.toggleSettingsLevelList = toggleSettingsLevelList;
+        window.resetAllLevels = resetAllLevels;
+        window.syncNum = syncNum;
+        window.syncRange = syncRange;
+        window.toggleTagFilter = toggleTagFilter;
+        window.toggleAllTags = toggleAllTags;
+        window.selectAllTags = selectAllTags;
+        window.clearAllTags = clearAllTags;
+        window.toggleNoTagFilter = toggleNoTagFilter;
+        window.toggleTagPopup = toggleTagPopup;
+        window.openTagPopupAdd = openTagPopupAdd;
+        window.confirmPopupAddTag = confirmPopupAddTag;
+        window.deleteTag = deleteTag;
+        window.removeSelectedTag = removeSelectedTag;
+
+        init();
+        resizeCanvas();
+        console.log('✅ 观5K 5.4.3 标签系统完善已启动！');
+        // 注册 Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js')
+                .then(function(reg) {
+                    console.log('Service Worker 注册成功！');
+                })
+                .catch(function(err) {
+                    console.log('Service Worker 注册失败:', err);
+                });
+        }
+  
+  </script>
+</body>
+</html>
